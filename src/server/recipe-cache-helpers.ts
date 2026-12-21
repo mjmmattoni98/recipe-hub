@@ -2,7 +2,7 @@ import { canDeleteRecipe } from "@/lib/recipe-permissions";
 import type { RecipeCardItem } from "@/lib/recipe-types";
 import type { Prisma } from "../../generated/prisma/client";
 
-export const CACHE_KEY_VERSION = "v1";
+export const CACHE_KEY_VERSION = "v2";
 export const MAX_CACHEABLE_RECIPE_ID_LENGTH = 128;
 
 export const RECIPE_CARD_SELECT = {
