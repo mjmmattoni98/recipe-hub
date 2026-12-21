@@ -8,6 +8,7 @@ import { db } from "@/server/db";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
 
 const trustedOrigins = [env.BETTER_AUTH_URL].filter(
@@ -80,7 +81,17 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
   trustedOrigins: trustedOrigins.length > 0 ? trustedOrigins : undefined,
-  plugins: [admin()],
+  session: {
+    // Signed cookie cache avoids a DB round trip on every signed-in page load
+    // and tRPC request; nextCookies() (last in plugins) propagates refreshes
+    // from Route Handlers and safely skips cookie writes during RSC renders.
+    // Sensitive paths (admin page, recipe deletion) bypass this cache directly.
+    cookieCache: {
+      enabled: true,
+      maxAge: 60,
+    },
+  },
+  plugins: [admin(), nextCookies()],
   advanced: {
     useSecureCookies: env.NODE_ENV === "production",
   },

@@ -58,6 +58,26 @@ export const familyRouter = createTRPCRouter({
     });
   }),
 
+  // Light family list for the menu planner (omits member rows and emails).
+  getMyFamilyOptions: protectedProcedure.query(({ ctx }) => {
+    return ctx.db.family.findMany({
+      where: {
+        members: {
+          some: {
+            userId: ctx.session.user.id,
+          },
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  }),
+
   // Lists everyone so a family admin can pick who to add. Emails stay out of
   // this response: any signed-in user can call it.
   getAllUsers: protectedProcedure.query(async ({ ctx }) => {
@@ -92,15 +112,26 @@ export const familyRouter = createTRPCRouter({
   addMember: protectedProcedure
     .input(z.object({ familyId: z.string(), userId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      // Verify current user is an admin of the family
-      const userMembership = await ctx.db.familyMember.findUnique({
-        where: {
-          familyId_userId: {
-            familyId: input.familyId,
-            userId: ctx.session.user.id,
+      const [userMembership, existingMember] = await Promise.all([
+        ctx.db.familyMember.findUnique({
+          where: {
+            familyId_userId: {
+              familyId: input.familyId,
+              userId: ctx.session.user.id,
+            },
           },
-        },
-      });
+          select: { role: true },
+        }),
+        ctx.db.familyMember.findUnique({
+          where: {
+            familyId_userId: {
+              familyId: input.familyId,
+              userId: input.userId,
+            },
+          },
+          select: { id: true },
+        }),
+      ]);
 
       if (!userMembership || userMembership.role !== "ADMIN") {
         throw new TRPCError({
@@ -109,16 +140,6 @@ export const familyRouter = createTRPCRouter({
             "Solo los administradores de la familia pueden añadir miembros.",
         });
       }
-
-      // Check if the user is already a member
-      const existingMember = await ctx.db.familyMember.findUnique({
-        where: {
-          familyId_userId: {
-            familyId: input.familyId,
-            userId: input.userId,
-          },
-        },
-      });
 
       if (existingMember) {
         throw new TRPCError({

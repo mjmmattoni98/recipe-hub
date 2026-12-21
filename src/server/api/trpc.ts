@@ -11,7 +11,10 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 
 import { env } from "@/env";
-import { getSessionFromHeaders } from "@/server/auth/get-session";
+import {
+  getSessionFromHeaders,
+  type GetSessionOptions,
+} from "@/server/auth/get-session";
 import { db } from "@/server/db";
 
 /**
@@ -26,21 +29,34 @@ import { db } from "@/server/db";
  *
  * @see https://trpc.io/docs/server/context
  */
+type Session = Awaited<ReturnType<typeof getSessionFromHeaders>>;
+
 export const createTRPCContext = async (opts: {
   headers: Headers;
-  // Callers that already resolved the session (RSC renders) pass it in so the
-  // request doesn't look it up a second time.
-  session?: Awaited<ReturnType<typeof getSessionFromHeaders>>;
+  // Callers that already cache session resolution per render (RSC) supply a
+  // resolver so a page doesn't look the session up twice.
+  getSession?: (options?: GetSessionOptions) => Promise<Session>;
 }) => {
-  const session =
-    opts.session === undefined
-      ? await getSessionFromHeaders(opts.headers)
-      : opts.session;
+  let sessionPromise: Promise<Session> | undefined;
+  let freshSessionPromise: Promise<Session> | undefined;
+
+  const getSession = (options?: GetSessionOptions) => {
+    if (options?.disableCookieCache) {
+      freshSessionPromise ??= opts.getSession
+        ? opts.getSession(options)
+        : getSessionFromHeaders(opts.headers, options);
+      return freshSessionPromise;
+    }
+    sessionPromise ??= opts.getSession
+      ? opts.getSession()
+      : getSessionFromHeaders(opts.headers);
+    return sessionPromise;
+  };
 
   return {
     db,
-    ...opts,
-    session,
+    headers: opts.headers,
+    getSession,
   };
 };
 
@@ -87,11 +103,9 @@ export const createCallerFactory = t.createCallerFactory;
 export const createTRPCRouter = t.router;
 
 /**
- * Middleware for timing procedure execution and adding an artificial delay in development.
+ * Middleware for timing procedure execution in development.
  *
- * It only runs under `next dev`: it can help catch unwanted waterfalls by simulating network
- * latency that would occur in production but not in local development. Production and test runs
- * skip both the delay and the log.
+ * Production and test runs skip the timing log.
  */
 const timingMiddleware = t.middleware(async ({ next, path }) => {
   if (env.NODE_ENV !== "development") {
@@ -99,13 +113,7 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
   }
 
   const start = Date.now();
-
-  // artificial delay in dev
-  const waitMs = Math.floor(Math.random() * 400) + 100;
-  await new Promise((resolve) => setTimeout(resolve, waitMs));
-
   const result = await next();
-
   const end = Date.now();
   console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
 
@@ -131,14 +139,15 @@ export const publicProcedure = t.procedure.use(timingMiddleware);
  */
 export const protectedProcedure = t.procedure
   .use(timingMiddleware)
-  .use(({ ctx, next }) => {
-    if (!ctx.session || !ctx.session.user) {
+  .use(async ({ ctx, next }) => {
+    const session = await ctx.getSession();
+    if (!session || !session.user) {
       throw new TRPCError({ code: "UNAUTHORIZED" });
     }
     return next({
       ctx: {
         // infers the `session` as non-nullable
-        session: { ...ctx.session, user: ctx.session.user },
+        session: { ...session, user: session.user },
       },
     });
   });

@@ -1,14 +1,9 @@
 import { siteConfig } from "@/lib/seo";
-import { db } from "@/server/db";
+import { getCachedRecipeSitemapEntries } from "@/server/recipe-cache";
 import type { MetadataRoute } from "next";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const recipes = await db.recipe.findMany({
-    select: {
-      id: true,
-      updatedAt: true,
-    },
-  });
+  const recipes = await getCachedRecipeSitemapEntries();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

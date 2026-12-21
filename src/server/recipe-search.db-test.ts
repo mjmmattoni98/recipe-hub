@@ -197,6 +197,60 @@ describeDatabase("recipe search in PostgreSQL", () => {
     });
   });
 
+  it("filters by cookingStatus and paginates consistently on the raw-SQL search path", async () => {
+    await withRollback(async (tx) => {
+      const user = await createUser(tx);
+      const { recipe } = await callersFor(tx, user);
+
+      const cookedOne = await createRecipe(tx, { title: `Sopa 1 ${MARK}` });
+      const cookedTwo = await createRecipe(tx, { title: `Sopa 2 ${MARK}` });
+      const pending = await createRecipe(tx, { title: `Sopa 3 ${MARK}` });
+
+      await recipe.toggleCookedByMe({ id: cookedOne.id, cooked: true });
+      await recipe.toggleCookedByMe({ id: cookedTwo.id, cooked: true });
+
+      const firstCooked = await recipe.getAll({
+        searchQuery: MARK,
+        cookingStatus: "cooked",
+        limit: 1,
+      });
+      assert.equal(firstCooked.total, 2);
+      assert.equal(firstCooked.items.length, 1);
+      assert.equal(firstCooked.items[0]?.cookedByMe, true);
+      assert.ok(firstCooked.nextCursor);
+
+      const secondCooked = await recipe.getAll({
+        searchQuery: MARK,
+        cookingStatus: "cooked",
+        limit: 1,
+        cursor: firstCooked.nextCursor,
+      });
+      assert.equal(secondCooked.total, undefined);
+      assert.equal(secondCooked.items.length, 1);
+      assert.equal(secondCooked.nextCursor, undefined);
+      assert.deepEqual(
+        [...firstCooked.items, ...secondCooked.items]
+          .map((item) => item.id)
+          .sort(),
+        [cookedOne.id, cookedTwo.id].sort(),
+      );
+
+      const wantToTry = await recipe.getAll({
+        searchQuery: MARK,
+        cookingStatus: "wantToTry",
+        limit: 10,
+      });
+      assert.equal(wantToTry.total, 1);
+      assert.deepEqual(
+        wantToTry.items.map((item) => ({
+          id: item.id,
+          cookedByMe: item.cookedByMe,
+        })),
+        [{ id: pending.id, cookedByMe: false }],
+      );
+    });
+  });
+
   it("only offers cuisines as filter facets", async () => {
     await withRollback(async (tx) => {
       const { recipe } = await callersFor(tx, null);

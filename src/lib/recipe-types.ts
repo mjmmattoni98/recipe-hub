@@ -13,6 +13,23 @@ export type RecipeWithVideoSource = Omit<Recipe, "createdById"> & {
   cookedByMe: boolean;
 };
 
+// Lightweight recipe shape returned by recipe.getAll for grid cards.
+export type RecipeCardItem = Pick<
+  Recipe,
+  | "id"
+  | "title"
+  | "description"
+  | "cuisine"
+  | "difficulty"
+  | "cookTime"
+  | "prepTime"
+  | "image"
+  | "tags"
+> & {
+  videoSource: VideoSource | null;
+  cookedByMe: boolean;
+};
+
 // Re-export the enum types
 export type { RecipeDifficulty, VideoPlatform };
 

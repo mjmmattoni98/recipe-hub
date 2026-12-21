@@ -92,10 +92,11 @@ export async function callersFor(tx: TestDb, user: TestUser | null) {
     import("@/server/api/routers/recipe"),
     import("@/server/api/routers/menu"),
   ]);
+  const session = user ? { user } : null;
   const ctx = {
     db: tx as unknown as typeof Database,
     headers: new Headers(),
-    session: user ? { user } : null,
+    getSession: async () => session,
   } as unknown as TestContext;
 
   return {

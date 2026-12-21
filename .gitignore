@@ -50,3 +50,4 @@ generated/
 
 # generated recipe images and JSON (not used by the app)
 /output/
+/prisma/.optimized-old-blobs.json

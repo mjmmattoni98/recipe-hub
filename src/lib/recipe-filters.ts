@@ -1,4 +1,4 @@
-import { recipeApplianceSchema } from "@/lib/recipe-appliances";
+import { parseRecipeAppliance } from "@/lib/recipe-appliances";
 import { MAX_SEARCH_LENGTH } from "@/lib/recipe-search";
 import {
   DIFFICULTY_LABELS,
@@ -85,12 +85,10 @@ export function parseRecipeFilters(
 ): FilterCriteria {
   const maxTotalTime = Number(params.get(PARAMS.maxTotalTime));
   const status = params.get(PARAMS.status);
-  const appliance = recipeApplianceSchema.safeParse(
-    params.get(PARAMS.appliance),
-  );
+  const appliance = parseRecipeAppliance(params.get(PARAMS.appliance));
 
   return {
-    appliance: appliance.success ? appliance.data : null,
+    appliance,
     searchQuery: (params.get(PARAMS.search)?.trim() ?? "").slice(
       0,
       MAX_SEARCH_LENGTH,

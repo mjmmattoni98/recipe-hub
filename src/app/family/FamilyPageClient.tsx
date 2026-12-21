@@ -249,9 +249,10 @@ function FamilyCard({
     }).allowed;
   const canLeave = canRemoveUser(currentUserId);
 
-  // The menu page reads the families list and each family's schedule.
+  // The menu page reads the family options list and each family's schedule.
   const refresh = () => {
     void utils.family.getMyFamilies.invalidate();
+    void utils.family.getMyFamilyOptions.invalidate();
     void utils.menu.invalidate();
   };
 
@@ -484,6 +485,7 @@ export function FamilyPageClient({
       toast.success("Familia creada");
       setNewFamilyName("");
       void utils.family.getMyFamilies.invalidate();
+      void utils.family.getMyFamilyOptions.invalidate();
     },
     onError: (e) => toast.error(e.message),
   });

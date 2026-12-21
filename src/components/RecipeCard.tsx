@@ -1,14 +1,14 @@
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { DifficultyMeter } from "@/components/recipes/DifficultyMeter";
 import { useToggleCooked } from "@/components/recipes/use-toggle-cooked";
-import type { RecipeWithVideoSource } from "@/lib/recipe-types";
+import type { RecipeCardItem } from "@/lib/recipe-types";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 interface RecipeCardProps {
-  recipe: RecipeWithVideoSource;
+  recipe: RecipeCardItem;
   isLoggedIn: boolean;
   // Cards in the first row are above the fold, so their images shouldn't wait
   // for lazy loading.
@@ -92,6 +92,7 @@ export function RecipeCard({
         <h3 className="font-display text-foreground mt-2 text-[1.7rem] leading-[1.05] tracking-tight text-balance">
           <Link
             href={`/recipes/${recipe.id}`}
+            prefetch={false}
             className="decoration-primary/50 decoration-1 underline-offset-[5px] group-hover:underline after:absolute after:inset-0 focus-visible:outline-none"
           >
             {recipe.title}

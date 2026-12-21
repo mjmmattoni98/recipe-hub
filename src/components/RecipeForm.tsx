@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "@tanstack/react-form";
-import { upload } from "@vercel/blob/client";
 import { Braces, Copy, ImageUp, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -138,6 +137,7 @@ export function RecipeForm({
       };
 
       const uploadImageToBlob = async (file: File) => {
+        const { upload } = await import("@vercel/blob/client");
         const blob = await upload(buildBlobPathFromFile(file), file, {
           access: "public",
           handleUploadUrl: "/api/blob/upload",

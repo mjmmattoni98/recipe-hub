@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-// How far below the viewport the next page starts loading, so it is usually
-// ready before the reader reaches the end of the list.
-const PRELOAD_MARGIN = "0px 0px 600px 0px";
+// How far below the viewport the next page starts loading: close enough that
+// tall desktop viewports don't eagerly fetch page 2 on initial load, while
+// still staying ahead of normal scrolling.
+const PRELOAD_MARGIN = "0px 0px 250px 0px";
 
 /**
  * Calls `onLoadMore` when the returned ref's element scrolls near the

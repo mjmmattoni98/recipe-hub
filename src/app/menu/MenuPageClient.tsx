@@ -53,19 +53,28 @@ const weekStartOf = (date: Date) => startOfWeek(date, { weekStartsOn: 1 });
 // Picking a recipe adds it straight away: one tap instead of pick-then-confirm
 function AddRecipePicker({
   recipes,
+  loading,
   disabled,
   mealLabel,
+  onOpen,
   onAdd,
 }: Readonly<{
   recipes: RecipeOption[];
+  loading: boolean;
   disabled: boolean;
   mealLabel: string;
+  onOpen: () => void;
   onAdd: (recipeId: string) => void;
 }>) {
   const [open, setOpen] = useState(false);
 
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) onOpen();
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -84,7 +93,9 @@ function AddRecipePicker({
         <Command>
           <CommandInput placeholder="Buscar receta…" />
           <CommandList>
-            <CommandEmpty>No hay recetas con ese nombre.</CommandEmpty>
+            <CommandEmpty>
+              {loading ? "Cargando recetas…" : "No hay recetas con ese nombre."}
+            </CommandEmpty>
             <CommandGroup>
               {recipes.map((recipe) => (
                 <CommandItem
@@ -143,6 +154,7 @@ function ScheduledRecipe({
         <p className="font-display text-foreground truncate text-xl leading-tight">
           <Link
             href={`/recipes/${schedule.recipeId}`}
+            prefetch={false}
             className="after:absolute after:inset-0 focus-visible:outline-none"
           >
             {schedule.recipe.title}
@@ -189,8 +201,9 @@ export function MenuPageClient() {
 
   const utils = api.useUtils();
   const { data: families, isLoading: loadingFamilies } =
-    api.family.getMyFamilies.useQuery();
+    api.family.getMyFamilyOptions.useQuery();
   const [selectedFamilyId, setSelectedFamilyId] = useState<string>("");
+  const [pickerOpened, setPickerOpened] = useState(false);
 
   const activeFamilyId = selectedFamilyId || families?.[0]?.id;
   const weekEnd = addDays(currentWeekStart, 6);
@@ -205,8 +218,12 @@ export function MenuPageClient() {
       { enabled: Boolean(activeFamilyId) },
     );
 
-  // Only what the picker shows, and every recipe rather than the first page
-  const { data: recipes } = api.recipe.getOptions.useQuery();
+  // Loaded on demand when a meal picker opens, avoiding an eager full-catalog fetch.
+  const { data: recipes, isLoading: loadingRecipes } =
+    api.recipe.getOptions.useQuery(undefined, {
+      enabled: pickerOpened,
+      staleTime: 5 * 60_000,
+    });
 
   const schedulesByDay = useMemo(() => {
     const grouped: Record<string, Schedule[]> = {};
@@ -484,8 +501,10 @@ export function MenuPageClient() {
                   ) : null}
                   <AddRecipePicker
                     recipes={recipes ?? []}
+                    loading={loadingRecipes}
                     mealLabel={meal.label}
                     disabled={scheduleRecipe.isPending || !activeFamilyId}
+                    onOpen={() => setPickerOpened(true)}
                     onAdd={(recipeId) => {
                       if (!activeFamilyId) return;
                       scheduleRecipe.mutate({

@@ -18,8 +18,8 @@ import {
   type SocialLink,
   type SocialPlatform,
 } from "@/server/ai/social-post";
-import { put } from "@vercel/blob";
-import sharp from "sharp";
+import { del, put } from "@vercel/blob";
+import { waitUntil } from "@vercel/functions";
 
 export class SocialImportError extends Error {
   constructor(message: string) {
@@ -54,16 +54,19 @@ const storeImportedImage = async (imageUrl: string, id: string) => {
   }
 
   try {
-    const image = await fetchPublicImage(imageUrl);
+    const [image, { default: sharp }] = await Promise.all([
+      fetchPublicImage(imageUrl),
+      import("sharp"),
+    ]);
     const optimized = await sharp(image.bytes)
       .rotate()
       .resize({
-        width: 1920,
-        height: 1920,
+        width: 1600,
+        height: 1600,
         fit: "inside",
         withoutEnlargement: true,
       })
-      .jpeg({ quality: 80, mozjpeg: true })
+      .webp({ quality: 80 })
       .toBuffer();
     const safeId =
       id
@@ -71,12 +74,12 @@ const storeImportedImage = async (imageUrl: string, id: string) => {
         .replace(/[^a-z0-9]+/g, "")
         .slice(0, 24) || "post";
     const blob = await put(
-      `recipes/import-${safeId}-${Date.now()}.jpg`,
+      `recipes/import-${safeId}-${Date.now()}.webp`,
       optimized,
       {
         access: "public",
         token: env.BLOB_READ_WRITE_TOKEN,
-        contentType: "image/jpeg",
+        contentType: "image/webp",
         addRandomSuffix: false,
       },
     );
@@ -175,13 +178,39 @@ export const importSocialRecipe = async (rawUrl: string) => {
     }
   }
 
+  // If the post already has a thumbnail URL, fetch and store it in parallel
+  // with the slow LLM structuring call instead of waiting sequentially.
+  const thumbnailImagePromise = post.thumbnailUrl
+    ? storeImportedImage(post.thumbnailUrl, link.id)
+    : null;
+
   if (!draft) {
     const sourceText = [post.title, post.text].filter(Boolean).join("\n\n");
-    draft = await structureRecipeFromText(sourceText);
+    try {
+      draft = await structureRecipeFromText(sourceText);
+    } catch (error) {
+      if (thumbnailImagePromise) {
+        // Clean up any uploaded thumbnail in the background so the error
+        // response is not delayed by an in-flight image download/upload.
+        waitUntil(
+          thumbnailImagePromise.then((uploadedUrl) => {
+            if (uploadedUrl) {
+              return del(uploadedUrl, {
+                token: env.BLOB_READ_WRITE_TOKEN,
+              }).catch(() => {});
+            }
+          }),
+        );
+      }
+      throw error;
+    }
   }
 
-  const imageUrl = post.thumbnailUrl ?? blogImage;
-  const image = imageUrl ? await storeImportedImage(imageUrl, link.id) : null;
+  const image = thumbnailImagePromise
+    ? await thumbnailImagePromise
+    : blogImage
+      ? await storeImportedImage(blogImage, link.id)
+      : null;
 
   return {
     ...draft,

@@ -19,15 +19,42 @@ export const menuRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      // Verify current user belongs to the family
-      const membership = await ctx.db.familyMember.findUnique({
-        where: {
-          familyId_userId: {
-            familyId: input.familyId,
-            userId: ctx.session.user.id,
+      // Verify membership and fetch schedules in one parallel round trip.
+      const [membership, schedules] = await Promise.all([
+        ctx.db.familyMember.findUnique({
+          where: {
+            familyId_userId: {
+              familyId: input.familyId,
+              userId: ctx.session.user.id,
+            },
           },
-        },
-      });
+          select: { id: true },
+        }),
+        ctx.db.menuSchedule.findMany({
+          where: {
+            familyId: input.familyId,
+            date: {
+              gte: parseDateOnly(input.startDate),
+              lte: parseDateOnly(input.endDate),
+            },
+          },
+          include: {
+            recipe: {
+              select: {
+                id: true,
+                title: true,
+                image: true,
+                difficulty: true,
+                cookTime: true,
+                prepTime: true,
+              },
+            },
+          },
+          orderBy: {
+            date: "asc",
+          },
+        }),
+      ]);
 
       if (!membership) {
         throw new TRPCError({
@@ -36,30 +63,7 @@ export const menuRouter = createTRPCRouter({
         });
       }
 
-      return ctx.db.menuSchedule.findMany({
-        where: {
-          familyId: input.familyId,
-          date: {
-            gte: parseDateOnly(input.startDate),
-            lte: parseDateOnly(input.endDate),
-          },
-        },
-        include: {
-          recipe: {
-            select: {
-              id: true,
-              title: true,
-              image: true,
-              difficulty: true,
-              cookTime: true,
-              prepTime: true,
-            },
-          },
-        },
-        orderBy: {
-          date: "asc",
-        },
-      });
+      return schedules;
     }),
 
   scheduleRecipe: protectedProcedure

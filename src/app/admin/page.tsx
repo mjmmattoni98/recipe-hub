@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const session = await requireServerSession("/admin");
+  const session = await requireServerSession("/admin", { fresh: true });
 
   if (!isAppAdmin(roleFromUnknown(session.user))) {
     redirect("/");

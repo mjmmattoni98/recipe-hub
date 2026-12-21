@@ -1,10 +1,15 @@
 import "server-only";
 
-import { getServerSession } from "@/server/auth/session";
+import { getFreshServerSession, getServerSession } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 
-export async function requireServerSession(redirectTo?: string) {
-  const session = await getServerSession();
+export async function requireServerSession(
+  redirectTo?: string,
+  options?: { fresh?: boolean },
+) {
+  const session = options?.fresh
+    ? await getFreshServerSession()
+    : await getServerSession();
 
   if (!session?.user) {
     const callback = redirectTo

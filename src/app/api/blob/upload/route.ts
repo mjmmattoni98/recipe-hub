@@ -8,11 +8,16 @@ import sharp from "sharp";
 export const runtime = "nodejs";
 
 const MAX_IMAGE_UPLOAD_BYTES = 20 * 1024 * 1024;
-const OPTIMIZED_IMAGE_MAX_DIMENSION = 1920;
+const OPTIMIZED_IMAGE_MAX_DIMENSION = 1600;
 const RECIPE_IMAGE_PATH_REGEX =
   /^recipes\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?-[0-9]+\.[a-z0-9]+$/;
 
-const getOptimizedImageBuffer = async (buffer: Buffer, contentType: string) => {
+// Convert photographic uploads (especially multi-MB PNGs) to WebP so origin
+// blobs stay small and /_next/image does not have to decode huge PNG files.
+const getOptimizedImage = async (
+  buffer: Buffer,
+  contentType: string,
+): Promise<{ bytes: Buffer; contentType: string } | null> => {
   const pipeline = sharp(buffer).rotate().resize({
     width: OPTIMIZED_IMAGE_MAX_DIMENSION,
     height: OPTIMIZED_IMAGE_MAX_DIMENSION,
@@ -23,15 +28,17 @@ const getOptimizedImageBuffer = async (buffer: Buffer, contentType: string) => {
   switch (contentType) {
     case "image/jpeg":
     case "image/jpg":
-      return await pipeline.jpeg({ quality: 80, mozjpeg: true }).toBuffer();
     case "image/png":
-      return await pipeline
-        .png({ compressionLevel: 9, palette: true })
-        .toBuffer();
     case "image/webp":
-      return await pipeline.webp({ quality: 78 }).toBuffer();
+      return {
+        bytes: await pipeline.webp({ quality: 80 }).toBuffer(),
+        contentType: "image/webp",
+      };
     case "image/avif":
-      return await pipeline.avif({ quality: 55 }).toBuffer();
+      return {
+        bytes: await pipeline.avif({ quality: 55 }).toBuffer(),
+        contentType: "image/avif",
+      };
     default:
       return null;
   }
@@ -96,24 +103,24 @@ export async function POST(request: Request) {
           }
 
           const originalBytes = await originalResponse.arrayBuffer();
-          const optimizedBytes = await getOptimizedImageBuffer(
+          const optimized = await getOptimizedImage(
             Buffer.from(originalBytes),
             contentType,
           );
 
           if (
-            !optimizedBytes ||
-            optimizedBytes.length >= originalBytes.byteLength
+            !optimized ||
+            optimized.bytes.length >= originalBytes.byteLength
           ) {
             return;
           }
 
-          await put(blob.pathname, optimizedBytes, {
+          await put(blob.pathname, optimized.bytes, {
             access: "public",
             token: env.BLOB_READ_WRITE_TOKEN,
             allowOverwrite: true,
             addRandomSuffix: false,
-            contentType: blob.contentType,
+            contentType: optimized.contentType,
           });
         } catch (error) {
           console.error("Image optimization failed", error);
