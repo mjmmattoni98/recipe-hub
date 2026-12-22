@@ -8,15 +8,15 @@ export default function RecipeLoading() {
         <Skeleton className="h-3 w-20" />
       </div>
 
-      <div className="page mt-6 grid gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-12">
+      <div className="page mt-4 grid gap-5 sm:gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-12">
         <div className="lg:col-span-7">
           <Skeleton className="h-3 w-40" />
           <Skeleton className="mt-5 h-14 w-full md:h-20" />
           <Skeleton className="mt-3 h-14 w-2/3 md:h-20" />
           <Skeleton className="mt-7 h-5 w-full max-w-2xl" />
           <Skeleton className="mt-2 h-5 w-3/4 max-w-2xl" />
-          <div className="mt-10 grid grid-cols-2 gap-y-5 border-y py-5 sm:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
+          <div className="mt-6 grid grid-cols-3 gap-x-3 border-y py-4 sm:mt-10 sm:py-5">
+            {Array.from({ length: 3 }).map((_, i) => (
               <div key={i}>
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="mt-2 h-9 w-14" />
@@ -24,7 +24,7 @@ export default function RecipeLoading() {
             ))}
           </div>
         </div>
-        <Skeleton className="-order-1 aspect-4/3 w-full rounded-md lg:order-none lg:col-span-5 lg:aspect-4/5" />
+        <Skeleton className="-order-1 aspect-2/1 w-full rounded-md sm:aspect-video lg:order-none lg:col-span-5 lg:aspect-4/5" />
       </div>
 
       <div className="page mt-16 grid gap-12 md:mt-20 lg:grid-cols-12">

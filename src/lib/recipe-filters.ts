@@ -26,13 +26,13 @@ export const TOTAL_TIME_OPTIONS = [
 export const DIETARY_OPTIONS = [
   { label: "Vegetariana", value: "Vegetarian" },
   { label: "Vegana", value: "Vegan" },
-  { label: "Sin Gluten", value: "Gluten-Free" },
+  { label: "Sin gluten", value: "Gluten-Free" },
 ];
 
 export const COOKING_STATUS_OPTIONS: { label: string; value: CookingStatus }[] =
   [
-    { label: "Todas las Recetas", value: "all" },
-    { label: "Ya Cocinadas", value: "cooked" },
+    { label: "Todas las recetas", value: "all" },
+    { label: "Ya cocinadas", value: "cooked" },
     { label: "Pendientes", value: "wantToTry" },
   ];
 

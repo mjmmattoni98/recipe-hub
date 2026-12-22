@@ -30,14 +30,14 @@ export function NewRecipeClient() {
   return (
     <main id="main-content">
       <PageHeader
-        lead={<BackLink label="Recetas" />}
+        lead={<BackLink />}
         eyebrow="Recetario"
         title={
           <>
             Nueva <em className="text-primary">receta</em>
           </>
         }
-        description="Apunta lo básico; lo demás se puede completar luego."
+        description="Con lo marcado con * ya se puede guardar; lo demás se puede completar luego."
       />
       <div className="page">
         <div className="max-w-5xl">

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   applicationName: siteConfig.name,
   title: {
-    default: `${siteConfig.name} | Descubre Recetas`,
+    default: `${siteConfig.name} | Descubre recetas`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,

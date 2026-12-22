@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { X } from "lucide-react";
-import { renderFieldErrors, type RecipeFormApi } from "./form-utils";
+import type { RecipeFormApi } from "./form-utils";
 import { ListAddButton } from "./ListAddButton";
 
 export function IngredientsField({ form }: Readonly<{ form: RecipeFormApi }>) {
@@ -49,7 +49,6 @@ export function IngredientsField({ form }: Readonly<{ form: RecipeFormApi }>) {
               onClick={() => field.pushValue("")}
             />
           </div>
-          {renderFieldErrors(field.state.meta.errors)}
         </div>
       )}
     </form.Field>

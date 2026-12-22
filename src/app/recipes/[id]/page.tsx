@@ -30,7 +30,7 @@ export async function generateMetadata({
 
   if (!recipe) {
     return {
-      title: "Receta No Encontrada",
+      title: "Receta no encontrada",
       robots: {
         index: false,
         follow: false,
@@ -107,11 +107,6 @@ export default async function RecipePage({
     { label: "Preparación", value: recipe.prepTime, unit: "min" },
     { label: "Cocción", value: recipe.cookTime, unit: "min" },
     { label: "Total", value: recipe.prepTime + recipe.cookTime, unit: "min" },
-    {
-      label: "Raciones",
-      value: recipe.servings,
-      unit: recipe.servings === 1 ? "ración" : "rac.",
-    },
   ];
 
   return (
@@ -123,27 +118,27 @@ export default async function RecipePage({
         />
 
         <div className="page flex min-h-9 items-center justify-between gap-4 pt-6 md:pt-8">
-          <BackLink label="Recetas" />
+          <BackLink />
           {isLoggedIn ? (
             <RecipePageActions recipeId={id} canDelete={recipe.canDelete} />
           ) : null}
         </div>
 
-        <header className="page mt-6 grid gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <header className="page mt-4 grid gap-5 sm:gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-12">
           <div className="lg:col-span-7">
             <p className="eyebrow text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>{recipe.cuisine}</span>
               <span aria-hidden="true">·</span>
               <DifficultyMeter difficulty={recipe.difficulty} />
             </p>
-            <h1 className="font-display text-foreground mt-4 text-5xl leading-[0.92] tracking-tight text-balance md:text-7xl xl:text-[5.5rem]">
+            <h1 className="font-display text-foreground mt-3 text-5xl leading-[0.92] tracking-tight text-balance sm:mt-4 md:text-7xl xl:text-[5.5rem]">
               {recipe.title}
             </h1>
-            <p className="text-muted-foreground mt-6 max-w-2xl text-lg text-pretty md:text-xl">
+            <p className="text-muted-foreground mt-4 max-w-2xl text-base text-pretty sm:mt-6 sm:text-lg md:text-xl">
               {recipe.description}
             </p>
 
-            <dl className="mt-10 grid grid-cols-2 gap-y-5 border-y py-5 sm:grid-cols-4">
+            <dl className="mt-6 grid grid-cols-3 gap-x-3 border-y py-4 sm:mt-10 sm:py-5">
               {stats.map((stat) => (
                 <div key={stat.label}>
                   <dt className="eyebrow text-muted-foreground">
@@ -182,7 +177,7 @@ export default async function RecipePage({
             </div>
           </div>
 
-          <div className="bg-muted relative -order-1 aspect-4/3 overflow-hidden rounded-md lg:order-none lg:col-span-5 lg:aspect-4/5">
+          <div className="bg-muted relative -order-1 aspect-2/1 overflow-hidden rounded-md sm:aspect-video lg:order-none lg:col-span-5 lg:aspect-4/5">
             <Image
               src={recipe.image}
               alt={recipe.title}
@@ -198,6 +193,7 @@ export default async function RecipePage({
           <aside className="lg:col-span-4">
             <div className="lg:sticky lg:top-24">
               <RecipeIngredients
+                recipeId={recipe.id}
                 ingredients={recipe.ingredients}
                 servings={recipe.servings}
               />
@@ -205,7 +201,10 @@ export default async function RecipePage({
           </aside>
 
           <div className="min-w-0 space-y-16 lg:col-span-8 lg:pl-6">
-            <RecipeSteps instructions={recipe.instructions} />
+            <RecipeSteps
+              recipeId={recipe.id}
+              instructions={recipe.instructions}
+            />
 
             {isLoggedIn ? <RecipeAssistant recipeId={recipe.id} /> : null}
 

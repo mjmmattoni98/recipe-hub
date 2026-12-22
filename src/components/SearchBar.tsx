@@ -54,7 +54,7 @@ export function SearchBar({ value, onChange }: Readonly<SearchBarProps>) {
         enterKeyHint="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="bg-card border-input placeholder:text-muted-foreground/80 focus-visible:border-ring focus-visible:ring-ring/40 h-12 w-full rounded-md border pr-12 pl-11 text-base transition-[border-color,box-shadow] outline-none focus-visible:ring-[3px] [&::-webkit-search-cancel-button]:hidden"
+        className="bg-card border-field placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/40 h-12 w-full rounded-md border pr-12 pl-11 text-base transition-[border-color,box-shadow] outline-none focus-visible:ring-[3px] [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <button

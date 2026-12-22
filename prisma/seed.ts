@@ -2,6 +2,7 @@ import "dotenv/config";
 import { list } from "@vercel/blob";
 import { PrismaClient, type Prisma } from "../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { findBlobUrl } from "../src/lib/recipe-image-name";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -488,37 +489,39 @@ const recipesData: Prisma.RecipeCreateInput[] = [
 async function main() {
   console.log("🌱 Starting seed...");
 
-  const blobImagesByFilename = await getBlobImagesByFilename();
-
-  // Clear existing data
-  await prisma.videoSource.deleteMany();
-  await prisma.recipe.deleteMany();
-
-  console.log("🗑️  Cleared existing data");
-
-  // Create recipes
-  for (const recipe of recipesData) {
-    const filename = recipe.image.split("/").filter(Boolean).at(-1);
-
-    if (!filename) {
-      throw new Error(`Invalid image value for recipe: ${recipe.title}`);
-    }
-
-    const blobUrl = blobImagesByFilename.get(filename);
-
-    if (!blobUrl) {
-      throw new Error(`Blob image not found for file: ${filename}`);
-    }
-
-    await prisma.recipe.create({
-      data: {
-        ...recipe,
-        image: blobUrl,
-      },
-    });
+  // The seed replaces every recipe, along with its comments and menu entries,
+  // so it only touches a database that already has recipes when asked to.
+  const existing = await prisma.recipe.count();
+  if (existing > 0 && !process.argv.includes("--reset")) {
+    throw new Error(
+      `The database already has ${existing} recipes and seeding would delete them all. ` +
+        "Check DATABASE_URL, then run `pnpm db:seed --reset` if that is what you want.",
+    );
   }
 
-  console.log(`✅ Created ${recipesData.length} recipes`);
+  // Resolve every image before deleting anything, so a missing one can't leave
+  // the database empty.
+  const blobImagesByFilename = await getBlobImagesByFilename();
+  const missing: string[] = [];
+  const recipes = recipesData.map((recipe) => {
+    const image = findBlobUrl(blobImagesByFilename, recipe.image);
+    if (!image) missing.push(recipe.image);
+    return { ...recipe, image: image ?? "" };
+  });
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Images not found in Vercel Blob, nothing was changed: ${missing.join(", ")}`,
+    );
+  }
+
+  await prisma.$transaction([
+    prisma.videoSource.deleteMany(),
+    prisma.recipe.deleteMany(),
+    ...recipes.map((data) => prisma.recipe.create({ data })),
+  ]);
+
+  console.log(`✅ Created ${recipes.length} recipes`);
 }
 
 main()

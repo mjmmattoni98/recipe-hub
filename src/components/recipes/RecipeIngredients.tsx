@@ -1,42 +1,60 @@
 "use client";
 
+import { useCookingProgress } from "@/hooks/use-cooking-progress";
+import { toggleIndex, toIndexSet } from "@/lib/cooking-progress";
 import { scaleIngredient } from "@/lib/scale-ingredient";
 import { cn } from "@/lib/utils";
 import { Check, Minus, Plus } from "lucide-react";
-import { useState } from "react";
 
 const MAX_SERVINGS = 99;
 
 type RecipeIngredientsProps = {
+  recipeId: string;
   ingredients: string[];
   servings: number;
 };
+
+type IngredientsProgress = { checked: number[]; servings: number };
 
 const servingsLabel = (count: number) =>
   `${count} ${count === 1 ? "ración" : "raciones"}`;
 
 export function RecipeIngredients({
+  recipeId,
   ingredients,
   servings,
 }: Readonly<RecipeIngredientsProps>) {
   const baseServings = Math.max(servings, 1);
-  const [targetServings, setTargetServings] = useState(baseServings);
+  const [storedValue, setStored] = useCookingProgress(
+    recipeId,
+    "ingredients",
+    [baseServings, ...ingredients].join("\n"),
+  );
+  const stored = storedValue as Partial<IngredientsProgress> | null;
   // Ticking off ingredients while cooking; indexes because lines can repeat
-  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
+  const checked = toIndexSet(stored?.checked, ingredients.length);
+  const storedServings = stored?.servings;
+  const targetServings =
+    typeof storedServings === "number" &&
+    Number.isInteger(storedServings) &&
+    storedServings >= 1 &&
+    storedServings <= MAX_SERVINGS
+      ? storedServings
+      : baseServings;
 
   const factor = targetServings / baseServings;
 
-  const toggleChecked = (index: number) => {
-    setChecked((current) => {
-      const next = new Set(current);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
-  };
+  const saveProgress = (changes: Partial<IngredientsProgress>) =>
+    setStored({
+      checked: [...checked],
+      servings: targetServings,
+      ...changes,
+    } satisfies IngredientsProgress);
+
+  const setTargetServings = (next: number) => saveProgress({ servings: next });
+
+  const toggleChecked = (index: number) =>
+    saveProgress({ checked: [...toggleIndex(checked, index)] });
 
   return (
     <section
@@ -59,27 +77,28 @@ export function RecipeIngredients({
         >
           <button
             type="button"
-            className="hover:bg-secondary flex size-8 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            className="hover:bg-secondary focus-visible:ring-ring/50 flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Menos raciones"
             disabled={targetServings <= 1}
-            onClick={() => setTargetServings((count) => count - 1)}
+            onClick={() => setTargetServings(targetServings - 1)}
           >
-            <Minus className="size-3.5" aria-hidden="true" />
+            <Minus className="size-4" aria-hidden="true" />
           </button>
           <span
-            className="min-w-24 text-center font-mono text-sm font-medium tabular-nums"
+            className="min-w-10 text-center font-mono text-base font-medium tabular-nums"
             aria-live="polite"
           >
-            {servingsLabel(targetServings)}
+            <span aria-hidden="true">{targetServings}</span>
+            <span className="sr-only">{servingsLabel(targetServings)}</span>
           </span>
           <button
             type="button"
-            className="hover:bg-secondary flex size-8 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            className="hover:bg-secondary focus-visible:ring-ring/50 flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Más raciones"
             disabled={targetServings >= MAX_SERVINGS}
-            onClick={() => setTargetServings((count) => count + 1)}
+            onClick={() => setTargetServings(targetServings + 1)}
           >
-            <Plus className="size-3.5" aria-hidden="true" />
+            <Plus className="size-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -119,7 +138,7 @@ export function RecipeIngredients({
                     "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors",
                     isChecked
                       ? "bg-primary border-primary text-primary-foreground"
-                      : "border-input group-hover:border-foreground/50",
+                      : "border-field group-hover:border-foreground/50",
                   )}
                 >
                   {isChecked ? (

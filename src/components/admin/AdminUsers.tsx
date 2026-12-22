@@ -152,7 +152,7 @@ function initials(name: string) {
 }
 
 const selectClassName =
-  "border-input bg-card h-9 cursor-pointer rounded-md border px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50";
+  "border-field bg-card h-9 cursor-pointer rounded-md border px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50";
 
 export function AdminUsers({
   currentUserId,
@@ -444,9 +444,9 @@ export function AdminUsers({
                     </Button>
                     <Button
                       type="button"
-                      variant="destructive"
+                      variant="ghost"
                       size="sm"
-                      className="cursor-pointer"
+                      className="text-muted-foreground hover:text-destructive"
                       disabled={isSelf || isLastAdmin || rowPending}
                       title={
                         isSelf

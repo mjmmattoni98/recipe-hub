@@ -61,7 +61,15 @@ export function SiteHeader({ user }: Readonly<{ user: ShellUser | null }>) {
             <>
               <ThemeToggle />
               <Button asChild size="sm" variant="outline">
-                <Link href="/sign-in">Entrar</Link>
+                <Link
+                  href={
+                    pathname === "/"
+                      ? "/sign-in"
+                      : `/sign-in?redirect=${encodeURIComponent(pathname)}`
+                  }
+                >
+                  Entrar
+                </Link>
               </Button>
             </>
           )}

@@ -290,12 +290,21 @@ export function HomePageClient({
 
   return (
     <main id="main-content">
-      <header className="page pt-10 pb-8 md:pt-16 md:pb-12">
-        <p className="eyebrow text-muted-foreground mb-4">
+      <header
+        className={cn(
+          "page",
+          // People with an account come for the recipes, so the greeting stays
+          // small; guests get the full introduction.
+          isLoggedIn
+            ? "pt-8 pb-6 md:pt-10 md:pb-8"
+            : "pt-10 pb-8 md:pt-16 md:pb-12",
+        )}
+      >
+        <p className="eyebrow text-muted-foreground mb-3">
           {firstName ? `Hola, ${firstName}` : "Recetario de casa"}
         </p>
         {isLoggedIn ? (
-          <h1 className="font-display text-foreground text-[3.25rem] leading-[0.92] tracking-tight text-balance md:text-8xl">
+          <h1 className="font-display text-foreground text-[2.75rem] leading-[0.95] tracking-tight text-balance md:text-6xl">
             ¿Qué cocinamos <em className="text-primary">hoy</em>?
           </h1>
         ) : (
@@ -310,7 +319,12 @@ export function HomePageClient({
           </>
         )}
 
-        <div className="mt-8 flex max-w-3xl gap-2 md:mt-10">
+        <div
+          className={cn(
+            "flex max-w-3xl gap-2",
+            isLoggedIn ? "mt-6" : "mt-8 md:mt-10",
+          )}
+        >
           <SearchBar value={searchInput} onChange={setSearchInput} />
 
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>

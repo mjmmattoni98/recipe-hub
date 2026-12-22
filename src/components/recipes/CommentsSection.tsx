@@ -79,10 +79,10 @@ function CommentCard({
         </Avatar>
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">
-              {comment.user.name ?? "Usuario anónimo"}
-            </p>
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+              <p className="text-sm font-medium">
+                {comment.user.name ?? "Usuario anónimo"}
+              </p>
               <time
                 dateTime={comment.createdAt.toISOString()}
                 className="eyebrow text-muted-foreground"
@@ -92,63 +92,61 @@ function CommentCard({
                   locale: es,
                 })}
               </time>
-              {isOwnComment && !isEditing ? (
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-foreground size-7"
-                    aria-label="Editar comentario"
-                    onClick={() => {
-                      setEditContent(comment.content);
-                      setIsEditing(true);
-                    }}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                  <AlertDialog
-                    open={isDeleteDialogOpen}
-                    onOpenChange={setIsDeleteDialogOpen}
-                  >
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-destructive size-7"
-                        aria-label="Eliminar comentario"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Eliminar comentario</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Esta acción eliminará el comentario de forma
-                          permanente. No se puede deshacer.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel disabled={deleteComment.isPending}>
-                          Cancelar
-                        </AlertDialogCancel>
-                        <Button
-                          variant="destructive"
-                          onClick={() =>
-                            deleteComment.mutate({ id: comment.id })
-                          }
-                          disabled={deleteComment.isPending}
-                        >
-                          {deleteComment.isPending ? "Eliminando…" : "Eliminar"}
-                        </Button>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              ) : null}
             </div>
+            {isOwnComment && !isEditing ? (
+              <div className="-my-2.5 -mr-3 flex shrink-0 items-center">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground hover:text-foreground size-11"
+                  aria-label="Editar comentario"
+                  onClick={() => {
+                    setEditContent(comment.content);
+                    setIsEditing(true);
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <AlertDialog
+                  open={isDeleteDialogOpen}
+                  onOpenChange={setIsDeleteDialogOpen}
+                >
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive size-11"
+                      aria-label="Eliminar comentario"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Eliminar comentario</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Esta acción eliminará el comentario de forma permanente.
+                        No se puede deshacer.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={deleteComment.isPending}>
+                        Cancelar
+                      </AlertDialogCancel>
+                      <Button
+                        variant="destructive"
+                        onClick={() => deleteComment.mutate({ id: comment.id })}
+                        disabled={deleteComment.isPending}
+                      >
+                        {deleteComment.isPending ? "Eliminando…" : "Eliminar"}
+                      </Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            ) : null}
           </div>
 
           {isEditing ? (
@@ -274,7 +272,7 @@ export function CommentsSection({
       ) : (
         <p className="text-muted-foreground mt-6 text-sm">
           <Link
-            href="/sign-in"
+            href={`/sign-in?redirect=${encodeURIComponent(`/recipes/${recipeId}#comments`)}`}
             className="text-foreground underline underline-offset-4"
           >
             Inicia sesión

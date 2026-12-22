@@ -12,7 +12,7 @@ import { type Metadata } from "next";
 import { connection } from "next/server";
 
 export const metadata: Metadata = {
-  title: "Descubre Recetas",
+  title: "Descubre recetas",
   description:
     "Explora una colección de recetas seleccionadas y busca por nombre, ingrediente o etiqueta, con filtros por cocina, dificultad y estado de cocción.",
   alternates: {
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: absoluteUrl("/"),
-    title: "Descubre Recetas | Recipe Hub",
+    title: "Descubre recetas | Recipe Hub",
     description:
       "Explora una colección de recetas seleccionadas y busca por nombre, ingrediente o etiqueta, con filtros por cocina, dificultad y estado de cocción.",
     images: [defaultSocialImage],

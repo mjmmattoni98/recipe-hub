@@ -1,5 +1,6 @@
 "use client";
 
+import { AddToMenuDialog } from "@/components/recipes/AddToMenuDialog";
 import { useToggleCooked } from "@/components/recipes/use-toggle-cooked";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -130,7 +131,10 @@ export function CookingTools({
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {isLoggedIn ? (
-        <CookedToggle recipeId={recipeId} initialCooked={initialCooked} />
+        <div className="flex flex-wrap items-center gap-2">
+          <CookedToggle recipeId={recipeId} initialCooked={initialCooked} />
+          <AddToMenuDialog recipeId={recipeId} />
+        </div>
       ) : null}
       {supportsWakeLock ? <KeepScreenOn /> : null}
     </div>

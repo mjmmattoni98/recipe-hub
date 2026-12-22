@@ -7,13 +7,26 @@ import { authClient } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useState } from "react";
 import { z } from "zod";
 
 const signInSchema = z.object({
-  email: z.email(),
+  email: z.email("Introduce un correo válido"),
   password: z.string().min(1, "La contraseña es obligatoria"),
 });
+
+function signInErrorMessage(error: { code?: string; status?: number }) {
+  if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
+    return "El correo o la contraseña no son correctos.";
+  }
+  if (error.code === "BANNED_USER") {
+    return "Esta cuenta está bloqueada. Habla con quien administre.";
+  }
+  if (error.status === 429) {
+    return "Demasiados intentos. Espera un momento y prueba de nuevo.";
+  }
+  return "No se pudo iniciar sesión. Prueba de nuevo.";
+}
 
 type SignInFormProps = {
   callbackUrl: string;
@@ -21,6 +34,7 @@ type SignInFormProps = {
 
 export function SignInForm({ callbackUrl }: Readonly<SignInFormProps>) {
   const router = useRouter();
+  const [signInError, setSignInError] = useState<string | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -30,7 +44,10 @@ export function SignInForm({ callbackUrl }: Readonly<SignInFormProps>) {
     validators: {
       onSubmit: signInSchema,
     },
+    // The button stays clickable, so a second try re-checks the fields
+    canSubmitWhenInvalid: true,
     onSubmit: async ({ value }) => {
+      setSignInError(null);
       await authClient.signIn.email(
         {
           email: value.email,
@@ -39,11 +56,12 @@ export function SignInForm({ callbackUrl }: Readonly<SignInFormProps>) {
         },
         {
           onSuccess: () => {
-            router.push(callbackUrl);
+            // replace, so "back" doesn't return to this page
+            router.replace(callbackUrl);
             router.refresh();
           },
           onError: (ctx) => {
-            toast.error(ctx.error.message);
+            setSignInError(signInErrorMessage(ctx.error));
           },
         },
       );
@@ -56,13 +74,13 @@ export function SignInForm({ callbackUrl }: Readonly<SignInFormProps>) {
       <section className="relative hidden flex-col justify-between overflow-hidden border-r bg-[oklch(0.2_0.012_60)] p-12 text-[oklch(0.95_0.01_85)] lg:flex">
         <Wordmark
           className="text-3xl text-inherit"
-          accentClassName="text-[oklch(0.85_0.14_84)]"
+          accentClassName="text-[oklch(0.76_0.11_124)]"
         />
         <div>
           <p className="eyebrow opacity-60">Recetario familiar</p>
           <p className="font-display mt-4 max-w-xl text-7xl leading-[0.95] tracking-tight text-balance">
             Lo que se cocina en casa,{" "}
-            <em className="text-[oklch(0.85_0.14_84)]">apuntado</em> para la
+            <em className="text-[oklch(0.76_0.11_124)]">apuntado</em> para la
             próxima vez.
           </p>
         </div>
@@ -89,6 +107,7 @@ export function SignInForm({ callbackUrl }: Readonly<SignInFormProps>) {
                 form.handleSubmit();
               }}
               className="space-y-5"
+              noValidate
             >
               <form.Field name="email">
                 {(field) => {
@@ -151,14 +170,21 @@ export function SignInForm({ callbackUrl }: Readonly<SignInFormProps>) {
                 }}
               </form.Field>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
+              {signInError ? (
+                <p
+                  role="alert"
+                  className="border-destructive/40 bg-destructive/10 text-foreground rounded-md border px-4 py-3 text-sm"
+                >
+                  {signInError}
+                </p>
+              ) : null}
+
+              <form.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
                   <Button
                     type="submit"
                     className="h-12 w-full text-base"
-                    disabled={!canSubmit || isSubmitting}
+                    disabled={isSubmitting}
                   >
                     {isSubmitting ? "Entrando…" : "Entrar"}
                   </Button>

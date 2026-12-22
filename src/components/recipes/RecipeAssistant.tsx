@@ -53,8 +53,7 @@ export function RecipeAssistant({ recipeId }: Readonly<{ recipeId: string }>) {
         ¿Alguna duda con esta receta?
       </h2>
       <p className="text-muted-foreground mt-2 text-sm">
-        Responde un modelo gratuito de OpenRouter. Revisa la respuesta antes de
-        cocinar.
+        Respuestas generadas por IA. Revísalas antes de cocinar.
       </p>
 
       <div className="mt-5 flex flex-wrap gap-2">
@@ -94,7 +93,7 @@ export function RecipeAssistant({ recipeId }: Readonly<{ recipeId: string }>) {
           <Button
             type="submit"
             size="icon-sm"
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full"
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full after:absolute after:-inset-1.5"
             disabled={ask.isPending || question.trim().length < 3}
             aria-label={ask.isPending ? "Pensando…" : "Preguntar"}
           >

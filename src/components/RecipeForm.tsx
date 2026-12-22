@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useForm } from "@tanstack/react-form";
+import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
 import { Braces, Copy, ImageUp, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -31,8 +31,9 @@ import { IngredientsField } from "@/components/recipe-form/IngredientsField";
 import { InstructionsField } from "@/components/recipe-form/InstructionsField";
 import { VideoSourceField } from "@/components/recipe-form/VideoSourceField";
 import {
+  fieldFeedback,
   recipeFormSchema,
-  renderFieldErrors,
+  RequiredMark,
   type RecipeFormValues,
 } from "@/components/recipe-form/form-utils";
 
@@ -87,6 +88,7 @@ export function RecipeForm({
 }: Readonly<RecipeFormProps>) {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(
     defaultValues?.image ?? null,
@@ -125,8 +127,21 @@ export function RecipeForm({
         image: "",
         tags: [] as string[],
       } as RecipeFormValues),
+    // Checked when a field is left, and as you type once a save has failed
+    validationLogic: revalidateLogic({ mode: "blur" }),
     validators: {
-      onSubmit: recipeFormSchema,
+      onDynamic: recipeFormSchema,
+    },
+    canSubmitWhenInvalid: true,
+    onSubmitInvalid: () => {
+      // Wait for the errors to render, then go to the first one
+      requestAnimationFrame(() => {
+        const firstInvalid = formRef.current?.querySelector<HTMLElement>(
+          '[aria-invalid="true"]',
+        );
+        firstInvalid?.scrollIntoView({ block: "center" });
+        firstInvalid?.focus({ preventScroll: true });
+      });
     },
     onSubmit: async ({ value }) => {
       const buildBlobPathFromFile = (file: File) => {
@@ -158,6 +173,7 @@ export function RecipeForm({
         ingredients: value.ingredients.filter((i) => i.trim() !== ""),
         instructions: value.instructions.filter((i) => i.trim() !== ""),
         tags: value.tags.filter((t) => t.trim() !== ""),
+        videoSource: value.videoSource?.url ? value.videoSource : undefined,
       };
 
       let image = cleanedValue.image;
@@ -187,6 +203,11 @@ export function RecipeForm({
       });
     },
   });
+
+  const submitted = useSelector(
+    form.store,
+    (state) => state.submissionAttempts > 0,
+  );
 
   const [jsonInput, setJsonInput] = useState("");
   const [isJsonDialogOpen, setIsJsonDialogOpen] = useState(false);
@@ -320,6 +341,8 @@ export function RecipeForm({
       </div>
 
       <form
+        ref={formRef}
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -333,55 +356,76 @@ export function RecipeForm({
           description="Cómo se llama y qué la hace especial."
         >
           <form.Field name="title">
-            {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor={field.name}>Título</Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  placeholder="Título de la receta"
-                />
-                {renderFieldErrors(field.state.meta.errors)}
-              </div>
-            )}
-          </form.Field>
-
-          <form.Field name="description">
-            {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor={field.name}>Descripción</Label>
-                <Textarea
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  placeholder="Descripción de la receta..."
-                />
-                {renderFieldErrors(field.state.meta.errors)}
-              </div>
-            )}
-          </form.Field>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <form.Field name="cuisine">
-              {(field) => (
+            {(field) => {
+              const feedback = fieldFeedback(field, submitted);
+              return (
                 <div className="space-y-2">
-                  <Label htmlFor={field.name}>Cocina</Label>
+                  <Label htmlFor={field.name}>
+                    Título <RequiredMark />
+                  </Label>
                   <Input
                     id={field.name}
                     name={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
-                    placeholder="ej. Italiana"
+                    placeholder="Título de la receta"
+                    aria-required="true"
+                    {...feedback.controlProps}
                   />
-                  {renderFieldErrors(field.state.meta.errors)}
+                  {feedback.error}
                 </div>
-              )}
+              );
+            }}
+          </form.Field>
+
+          <form.Field name="description">
+            {(field) => {
+              const feedback = fieldFeedback(field, submitted);
+              return (
+                <div className="space-y-2">
+                  <Label htmlFor={field.name}>
+                    Descripción <RequiredMark />
+                  </Label>
+                  <Textarea
+                    id={field.name}
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    placeholder="Descripción de la receta..."
+                    aria-required="true"
+                    {...feedback.controlProps}
+                  />
+                  {feedback.error}
+                </div>
+              );
+            }}
+          </form.Field>
+
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <form.Field name="cuisine">
+              {(field) => {
+                const feedback = fieldFeedback(field, submitted);
+                return (
+                  <div className="space-y-2">
+                    <Label htmlFor={field.name}>
+                      Cocina <RequiredMark />
+                    </Label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="ej. Italiana"
+                      aria-required="true"
+                      {...feedback.controlProps}
+                    />
+                    {feedback.error}
+                  </div>
+                );
+              }}
             </form.Field>
 
             <form.Field name="difficulty">
@@ -403,7 +447,6 @@ export function RecipeForm({
                       <SelectItem value="Hard">Difícil</SelectItem>
                     </SelectContent>
                   </Select>
-                  {renderFieldErrors(field.state.meta.errors)}
                 </div>
               )}
             </form.Field>
@@ -417,55 +460,73 @@ export function RecipeForm({
         >
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
             <form.Field name="prepTime">
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>Tiempo Prep. (min)</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="number"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(Number(e.target.value))}
-                    min={0}
-                  />
-                  {renderFieldErrors(field.state.meta.errors)}
-                </div>
-              )}
+              {(field) => {
+                const feedback = fieldFeedback(field, submitted);
+                return (
+                  <div className="space-y-2">
+                    <Label htmlFor={field.name}>Preparación (min)</Label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type="number"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) =>
+                        field.handleChange(Number(e.target.value))
+                      }
+                      min={0}
+                      {...feedback.controlProps}
+                    />
+                    {feedback.error}
+                  </div>
+                );
+              }}
             </form.Field>
             <form.Field name="cookTime">
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>Tiempo Cocción (min)</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="number"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(Number(e.target.value))}
-                    min={0}
-                  />
-                  {renderFieldErrors(field.state.meta.errors)}
-                </div>
-              )}
+              {(field) => {
+                const feedback = fieldFeedback(field, submitted);
+                return (
+                  <div className="space-y-2">
+                    <Label htmlFor={field.name}>Cocción (min)</Label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type="number"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) =>
+                        field.handleChange(Number(e.target.value))
+                      }
+                      min={0}
+                      {...feedback.controlProps}
+                    />
+                    {feedback.error}
+                  </div>
+                );
+              }}
             </form.Field>
             <form.Field name="servings">
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>Raciones</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="number"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(Number(e.target.value))}
-                    min={1}
-                  />
-                  {renderFieldErrors(field.state.meta.errors)}
-                </div>
-              )}
+              {(field) => {
+                const feedback = fieldFeedback(field, submitted);
+                return (
+                  <div className="space-y-2">
+                    <Label htmlFor={field.name}>Raciones</Label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type="number"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) =>
+                        field.handleChange(Number(e.target.value))
+                      }
+                      min={1}
+                      {...feedback.controlProps}
+                    />
+                    {feedback.error}
+                  </div>
+                );
+              }}
             </form.Field>
           </div>
         </FormSection>
@@ -488,77 +549,83 @@ export function RecipeForm({
 
         <FormSection number="05" title="Foto">
           <form.Field name="image">
-            {(field) => (
-              <div className="space-y-2">
-                {imagePreviewUrl ? (
-                  <Image
-                    src={imagePreviewUrl}
-                    alt="Vista previa de la foto de la receta"
-                    width={896}
-                    height={672}
-                    unoptimized
-                    className="aspect-4/3 w-full rounded-md border object-cover"
-                  />
-                ) : (
-                  <div className="bg-muted text-muted-foreground flex h-40 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed">
-                    <ImageUp className="size-6" aria-hidden="true" />
-                    <span className="text-sm">Todavía sin foto</span>
-                  </div>
-                )}
-                <Label htmlFor="recipe-image-upload">
-                  {imagePreviewUrl ? "Cambiar foto" : "Subir foto"}
-                </Label>
-                <Input
-                  id="recipe-image-upload"
-                  name="recipe-image-upload"
-                  type="file"
-                  accept="image/*"
-                  className="file:bg-secondary file:text-foreground h-11 cursor-pointer py-1.5 file:mr-3 file:h-full file:cursor-pointer file:rounded file:px-3"
-                  ref={imageInputRef}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => {
-                    const selectedFile = e.target.files?.[0] ?? null;
-                    setImageFile(selectedFile);
+            {(field) => {
+              const feedback = fieldFeedback(field, submitted);
+              return (
+                <div className="space-y-2">
+                  {imagePreviewUrl ? (
+                    <Image
+                      src={imagePreviewUrl}
+                      alt="Vista previa de la foto de la receta"
+                      width={896}
+                      height={672}
+                      unoptimized
+                      className="aspect-4/3 w-full rounded-md border object-cover"
+                    />
+                  ) : (
+                    <div className="bg-muted text-muted-foreground flex h-40 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed">
+                      <ImageUp className="size-6" aria-hidden="true" />
+                      <span className="text-sm">Todavía sin foto</span>
+                    </div>
+                  )}
+                  <Label htmlFor="recipe-image-upload">
+                    {imagePreviewUrl ? "Cambiar foto" : "Subir foto"}{" "}
+                    <RequiredMark />
+                  </Label>
+                  <Input
+                    id="recipe-image-upload"
+                    name="recipe-image-upload"
+                    type="file"
+                    accept="image/*"
+                    aria-required="true"
+                    {...feedback.controlProps}
+                    className="file:bg-secondary file:text-foreground h-11 cursor-pointer py-1.5 file:mr-3 file:h-full file:cursor-pointer file:rounded file:px-3"
+                    ref={imageInputRef}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => {
+                      const selectedFile = e.target.files?.[0] ?? null;
+                      setImageFile(selectedFile);
 
-                    if (selectedFile) {
-                      field.handleChange(selectedFile.name);
-                      return;
-                    }
-
-                    field.handleChange(defaultValues?.image ?? "");
-                  }}
-                />
-                <p className="text-muted-foreground text-xs">
-                  Se comprime automáticamente al subirla.
-                </p>
-                {imageFile ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setImageFile(null);
-                      if (imageInputRef.current) {
-                        imageInputRef.current.value = "";
+                      if (selectedFile) {
+                        field.handleChange(selectedFile.name);
+                        return;
                       }
-                      const restoredImage = defaultValues?.image ?? "";
-                      setSavedImageUrl(restoredImage || null);
-                      field.handleChange(restoredImage);
+
+                      field.handleChange(defaultValues?.image ?? "");
                     }}
-                  >
-                    Quitar imagen seleccionada
-                  </Button>
-                ) : null}
-                {field.state.value ? (
+                  />
                   <p className="text-muted-foreground text-xs">
-                    {imageFile
-                      ? `Archivo seleccionado: ${imageFile.name}`
-                      : "La imagen actual ya está guardada para esta receta."}
+                    Se comprime automáticamente al subirla.
                   </p>
-                ) : null}
-                {renderFieldErrors(field.state.meta.errors)}
-              </div>
-            )}
+                  {imageFile ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setImageFile(null);
+                        if (imageInputRef.current) {
+                          imageInputRef.current.value = "";
+                        }
+                        const restoredImage = defaultValues?.image ?? "";
+                        setSavedImageUrl(restoredImage || null);
+                        field.handleChange(restoredImage);
+                      }}
+                    >
+                      Quitar imagen seleccionada
+                    </Button>
+                  ) : null}
+                  {field.state.value ? (
+                    <p className="text-muted-foreground text-xs">
+                      {imageFile
+                        ? `Archivo seleccionado: ${imageFile.name}`
+                        : "La imagen actual ya está guardada para esta receta."}
+                    </p>
+                  ) : null}
+                  {feedback.error}
+                </div>
+              );
+            }}
           </form.Field>
 
           <button
@@ -582,7 +649,7 @@ export function RecipeForm({
           title="Extras"
           description="Opcional: el vídeo original y etiquetas para encontrarla."
         >
-          <VideoSourceField form={form} />
+          <VideoSourceField form={form} submitted={submitted} />
           <form.Field name="tags" mode="array">
             {(field) => (
               <div className="space-y-3">
@@ -591,7 +658,7 @@ export function RecipeForm({
                   {field.state.value.map((_, index) => (
                     <div
                       key={index}
-                      className="bg-card border-input flex h-9 items-center gap-1 rounded-full border pr-1 pl-3"
+                      className="bg-card border-field flex h-9 items-center gap-1 rounded-full border pr-1 pl-3"
                     >
                       <form.Field name={`tags[${index}]`}>
                         {(subField) => (
@@ -627,28 +694,26 @@ export function RecipeForm({
                     + Etiqueta
                   </button>
                 </div>
-                {renderFieldErrors(field.state.meta.errors)}
               </div>
             )}
           </form.Field>
         </FormSection>
 
         <div className="bg-background/90 supports-backdrop-filter:bg-background/75 sticky bottom-16 z-30 -mx-4 flex items-center justify-end gap-3 border-t px-4 py-4 backdrop-blur-lg sm:-mx-6 sm:px-6 md:bottom-0">
-          <form.Subscribe selector={(state) => state.values}>
-            {(values) => {
-              const hasFormErrors = !recipeFormSchema.safeParse(values).success;
-
-              return (
-                <Button
-                  type="submit"
-                  size="lg"
-                  disabled={hasFormErrors || isSubmitting || isUploadingImage}
-                >
-                  {submitButtonLabel}
-                </Button>
-              );
-            }}
+          <form.Subscribe selector={(state) => submitted && !state.isValid}>
+            {(hasErrors) => (
+              <p className="text-destructive text-sm" aria-live="polite">
+                {hasErrors ? "Revisa los campos marcados." : null}
+              </p>
+            )}
           </form.Subscribe>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting || isUploadingImage}
+          >
+            {submitButtonLabel}
+          </Button>
         </div>
       </form>
     </div>

@@ -1,27 +1,24 @@
 "use client";
 
+import { useCookingProgress } from "@/hooks/use-cooking-progress";
+import { toggleIndex, toIndexSet } from "@/lib/cooking-progress";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
-import { useState } from "react";
 
 // Tapping a step marks it done, so a glance at the counter shows where you
-// left off.
+// left off, even after a reload.
 export function RecipeSteps({
+  recipeId,
   instructions,
-}: Readonly<{ instructions: string[] }>) {
-  const [done, setDone] = useState<ReadonlySet<number>>(new Set());
+}: Readonly<{ recipeId: string; instructions: string[] }>) {
+  const [stored, setStored] = useCookingProgress(
+    recipeId,
+    "steps",
+    instructions.join("\n"),
+  );
+  const done = toIndexSet(stored, instructions.length);
 
-  const toggle = (index: number) => {
-    setDone((current) => {
-      const next = new Set(current);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
-  };
+  const toggle = (index: number) => setStored([...toggleIndex(done, index)]);
 
   return (
     <section aria-labelledby="steps-heading">
@@ -37,6 +34,19 @@ export function RecipeSteps({
             ? `${done.size} de ${instructions.length} hechos`
             : `${instructions.length} ${instructions.length === 1 ? "paso" : "pasos"}`}
         </p>
+      </div>
+
+      <div className="text-muted-foreground flex min-h-11 items-center justify-between gap-4 border-b text-sm">
+        <p>Toca un paso para marcarlo como hecho.</p>
+        {done.size > 0 ? (
+          <button
+            type="button"
+            onClick={() => setStored([])}
+            className="text-foreground focus-visible:ring-ring/50 min-h-11 shrink-0 cursor-pointer rounded-sm underline underline-offset-4 outline-none focus-visible:ring-[3px]"
+          >
+            Empezar de nuevo
+          </button>
+        ) : null}
       </div>
 
       <ol>
@@ -68,8 +78,8 @@ export function RecipeSteps({
                 </span>
                 <span
                   className={cn(
-                    "text-foreground pt-1 text-lg leading-relaxed text-pretty transition-opacity md:text-xl md:leading-relaxed",
-                    isDone && "opacity-45",
+                    "pt-1 text-lg leading-relaxed text-pretty transition-colors md:text-xl md:leading-relaxed",
+                    isDone ? "text-muted-foreground" : "text-foreground",
                   )}
                 >
                   <span className="sr-only">Paso {index + 1}: </span>
@@ -80,9 +90,6 @@ export function RecipeSteps({
           );
         })}
       </ol>
-      <p className="text-muted-foreground mt-4 text-sm">
-        Toca un paso para marcarlo como hecho.
-      </p>
     </section>
   );
 }

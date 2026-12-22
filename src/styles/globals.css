@@ -7,7 +7,7 @@
  * Recipe Hub — "cuaderno de cocina"
  *
  * A cookbook on the counter: warm paper, dark ink, an olive green for the
- * things you can press and a saffron yellow reserved for "you cooked this".
+ * things you can press and a saffron yellow for what is done and for today.
  * Headlines are set in a serif, metadata (times, servings, step numbers) in
  * a small monospace so it reads like the margin notes of a recipe card.
  * Surfaces are separated by hairlines rather than shadows.
@@ -45,6 +45,7 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field: var(--field);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -97,7 +98,7 @@
   --accent: oklch(0.935 0.03 122);
   --accent-foreground: oklch(0.32 0.07 128);
 
-  /* Saffron — only for "cooked" and the current day */
+  /* Saffron — only for "done" (a cooked recipe, a finished step) and today */
   --highlight: oklch(0.85 0.14 84);
   --highlight-foreground: oklch(0.26 0.04 70);
 
@@ -106,6 +107,8 @@
 
   --border: oklch(0.885 0.012 80);
   --input: oklch(0.86 0.014 80);
+  /* Edge of anything you fill in or tick: 3:1 against the page and cards */
+  --field: oklch(0.63 0.02 80);
   --ring: oklch(0.46 0.09 128);
 
   --chart-1: oklch(0.46 0.09 128);
@@ -156,6 +159,7 @@
 
   --border: oklch(0.3 0.01 70);
   --input: oklch(0.35 0.012 70);
+  --field: oklch(0.54 0.015 70);
   --ring: oklch(0.76 0.11 124);
 
   --chart-1: oklch(0.76 0.11 124);

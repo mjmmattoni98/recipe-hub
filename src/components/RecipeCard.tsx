@@ -1,5 +1,4 @@
 import { PlatformIcon } from "@/components/PlatformIcon";
-import { DifficultyMeter } from "@/components/recipes/DifficultyMeter";
 import { useToggleCooked } from "@/components/recipes/use-toggle-cooked";
 import type { RecipeCardItem } from "@/lib/recipe-types";
 import { cn } from "@/lib/utils";
@@ -69,7 +68,7 @@ export function RecipeCard({
               : `${recipe.title}: marcar como cocinada`
           }
           className={cn(
-            "focus-visible:ring-ring absolute top-3 left-3 z-10 flex h-8 cursor-pointer items-center gap-1.5 rounded-full text-xs font-semibold transition-[opacity,background-color] outline-none focus-visible:ring-2",
+            "focus-visible:ring-ring absolute top-3 left-3 z-10 flex h-8 cursor-pointer items-center gap-1.5 rounded-full text-xs font-semibold transition-[opacity,background-color] outline-none after:absolute after:-inset-1.5 focus-visible:ring-2",
             cooked
               ? "bg-highlight text-highlight-foreground px-3"
               : "bg-background/85 text-foreground hover:bg-background w-8 justify-center backdrop-blur-sm focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100",
@@ -81,12 +80,12 @@ export function RecipeCard({
       ) : null}
 
       <div className="pt-4">
-        <p className="eyebrow text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="max-w-[12rem] truncate">{recipe.cuisine}</span>
+        <p className="eyebrow text-muted-foreground flex items-center gap-x-2">
+          <span className="truncate">{recipe.cuisine}</span>
           <span aria-hidden="true">·</span>
-          <span>{recipe.cookTime + recipe.prepTime} min</span>
-          <span aria-hidden="true">·</span>
-          <DifficultyMeter difficulty={recipe.difficulty} />
+          <span className="shrink-0">
+            {recipe.cookTime + recipe.prepTime} min
+          </span>
         </p>
 
         <h3 className="font-display text-foreground mt-2 text-[1.7rem] leading-[1.05] tracking-tight text-balance">

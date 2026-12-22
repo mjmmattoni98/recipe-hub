@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { X } from "lucide-react";
-import { renderFieldErrors, type RecipeFormApi } from "./form-utils";
+import type { RecipeFormApi } from "./form-utils";
 import { ListAddButton } from "./ListAddButton";
 
 export function InstructionsField({ form }: Readonly<{ form: RecipeFormApi }>) {
@@ -50,7 +50,6 @@ export function InstructionsField({ form }: Readonly<{ form: RecipeFormApi }>) {
               onClick={() => field.pushValue("")}
             />
           </div>
-          {renderFieldErrors(field.state.meta.errors)}
         </div>
       )}
     </form.Field>

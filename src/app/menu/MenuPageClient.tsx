@@ -19,6 +19,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MEAL_TYPES } from "@/lib/meal-types";
 import { DIFFICULTY_LABELS } from "@/lib/recipe-types";
 import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
@@ -37,16 +38,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-type MealType = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";
 type RecipeOption = RouterOutputs["recipe"]["getOptions"][number];
 type Schedule = RouterOutputs["menu"]["getWeeklyMenu"][number];
-
-const MEAL_TYPES: { id: MealType; label: string }[] = [
-  { id: "BREAKFAST", label: "Desayuno" },
-  { id: "LUNCH", label: "Almuerzo" },
-  { id: "DINNER", label: "Cena" },
-  { id: "SNACK", label: "Snack" },
-];
 
 const weekStartOf = (date: Date) => startOfWeek(date, { weekStartsOn: 1 });
 
@@ -484,7 +477,9 @@ export function MenuPageClient() {
                 <h3 className="eyebrow text-muted-foreground md:pt-3">
                   {meal.label}
                 </h3>
-                <div className="space-y-2">
+                {/* min-w-0 lets long recipe titles truncate instead of
+                    stretching the row past the screen */}
+                <div className="min-w-0 space-y-2">
                   {mealSchedules.length > 0 ? (
                     <ul className="space-y-2">
                       {mealSchedules.map((schedule) => (

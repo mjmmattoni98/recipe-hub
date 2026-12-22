@@ -21,7 +21,7 @@ const resolveCallbackUrl = (candidate?: string) => {
 };
 
 export const metadata: Metadata = {
-  title: "Iniciar Sesión",
+  title: "Iniciar sesión",
   description: "Inicia sesión para gestionar tus recetas guardadas.",
   alternates: {
     canonical: "/sign-in",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: absoluteUrl("/sign-in"),
-    title: "Iniciar Sesión | Recipe Hub",
+    title: "Iniciar sesión | Recipe Hub",
     description: "Inicia sesión para gestionar tus recetas guardadas.",
     images: [defaultSocialImage],
   },

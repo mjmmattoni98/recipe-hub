@@ -6,7 +6,7 @@ import { type Metadata } from "next";
 import { connection } from "next/server";
 
 export const metadata: Metadata = {
-  title: "Crear Receta",
+  title: "Crear receta",
   description: "Crea una nueva receta en tu colección.",
   alternates: {
     canonical: "/new-recipe",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: absoluteUrl("/new-recipe"),
-    title: "Crear Receta | Recipe Hub",
+    title: "Crear receta | Recipe Hub",
     description: "Crea una nueva receta en tu colección.",
   },
 };
