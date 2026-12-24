@@ -83,8 +83,8 @@ export const auth = betterAuth({
   trustedOrigins: trustedOrigins.length > 0 ? trustedOrigins : undefined,
   session: {
     // Signed cookie cache avoids a DB round trip on every signed-in page load
-    // and tRPC request; nextCookies() (last in plugins) propagates refreshes
-    // from Route Handlers and safely skips cookie writes during RSC renders.
+    // and tRPC request. Only the tRPC route renews cookies, through
+    // nextCookies() (last in plugins): page renders can't set them.
     // Sensitive paths (admin page, recipe deletion) bypass this cache directly.
     cookieCache: {
       enabled: true,

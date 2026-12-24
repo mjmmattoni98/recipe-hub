@@ -11,9 +11,13 @@ import { createTRPCContext } from "@/server/api/trpc";
  * handling a HTTP request (e.g. when you make requests from Client Components).
  */
 const createContext = async (req: NextRequest) => {
-  return createTRPCContext({
+  const ctx = await createTRPCContext({
     headers: req.headers,
   });
+  // Responses are streamed, and cookies can only be set before the stream
+  // starts. Resolving the session here is what renews it.
+  await ctx.getSession();
+  return ctx;
 };
 
 export const maxDuration = 60;
