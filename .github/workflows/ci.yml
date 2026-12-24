@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a pull request replaces the run for the previous one
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 env:
   DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/recipe_hub_ci"
   BETTER_AUTH_SECRET: "ci-secret-not-used-in-production"
@@ -15,33 +20,34 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: recipe_hub_ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
+      # A `services:` container blocks the job for about 23 s: the pull, then
+      # GitHub's 2-4-8 s health polling. Started here, it is ready by the time
+      # the dependencies are installed.
+      - name: Start Postgres in the background
+        run: |
+          docker run --name postgres -p 5432:5432 \
+            -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=recipe_hub_ci \
+            postgres:17 > "$RUNNER_TEMP/postgres.log" 2>&1 &
+
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
 
+      # No `cache: pnpm`: restoring and saving it takes longer than the downloads
+      # it saves
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # Over TCP, because the image's setup phase only listens on the socket
+      - name: Wait for Postgres
+        run: |
+          timeout 60 bash -c 'until docker exec postgres pg_isready -h 127.0.0.1; do sleep 0.5; done' \
+            || { cat "$RUNNER_TEMP/postgres.log"; exit 1; }
 
       - name: Apply database migrations
         run: pnpm db:migrate
