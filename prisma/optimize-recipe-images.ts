@@ -8,10 +8,10 @@
  * `--apply` records replaced URLs incrementally into a manifest file so you can
  * delete them safely after bumping `CACHE_KEY_VERSION` and deploying:
  *
- *   pnpm exec tsx prisma/optimize-recipe-images.ts                         # dry run
- *   pnpm exec tsx prisma/optimize-recipe-images.ts --apply                 # upload WebP, update DB, save manifest
+ *   pnpm exec bun prisma/optimize-recipe-images.ts                         # dry run
+ *   pnpm exec bun prisma/optimize-recipe-images.ts --apply                 # upload WebP, update DB, save manifest
  *   # Bump CACHE_KEY_VERSION in src/server/recipe-cache-helpers.ts and deploy, then:
- *   pnpm exec tsx prisma/optimize-recipe-images.ts --delete-from-manifest
+ *   pnpm exec bun prisma/optimize-recipe-images.ts --delete-from-manifest
  */
 import "dotenv/config";
 
@@ -267,7 +267,7 @@ async function runOptimize() {
     );
     console.log(
       "Bump CACHE_KEY_VERSION in src/server/recipe-cache-helpers.ts and deploy so cached pages stop referencing the old URLs, then run:\n" +
-        "  pnpm exec tsx prisma/optimize-recipe-images.ts --delete-from-manifest",
+        "  pnpm exec bun prisma/optimize-recipe-images.ts --delete-from-manifest",
     );
   }
 }
