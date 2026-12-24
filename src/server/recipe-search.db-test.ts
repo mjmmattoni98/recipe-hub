@@ -251,11 +251,17 @@ describeDatabase("recipe search in PostgreSQL", () => {
     });
   });
 
-  it("only offers cuisines as filter facets", async () => {
+  it("offers each cuisine once as a filter facet", async () => {
     await withRollback(async (tx) => {
+      for (const cuisine of [`B ${MARK}`, `A ${MARK}`, `B ${MARK}`]) {
+        await createRecipe(tx, { cuisine });
+      }
       const { recipe } = await callersFor(tx, null);
-      const facets = await recipe.getFilterFacets();
-      assert.deepEqual(Object.keys(facets), ["cuisines"]);
+      const { cuisines } = await recipe.getFilterFacets();
+      assert.deepEqual(
+        cuisines.filter((cuisine) => cuisine.includes(MARK)),
+        [`A ${MARK}`, `B ${MARK}`],
+      );
     });
   });
 });

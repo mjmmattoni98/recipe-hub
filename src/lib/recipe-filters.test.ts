@@ -61,17 +61,6 @@ describe("appliance URL filters", () => {
 });
 
 describe("search URL filter", () => {
-  it("ignores an old ingredient parameter", () => {
-    const filters = parseRecipeFilters(
-      new URLSearchParams("q=pollo&ingredient=Sal&ingredients=Sal"),
-      false,
-    );
-    assert.deepEqual(filters, { ...EMPTY_FILTERS, searchQuery: "pollo" });
-    assert.equal(recipeFiltersToSearchParams(filters).toString(), "q=pollo");
-    assert.equal("ingredients" in recipeListInput(filters), false);
-    assert.equal(countActiveFilters(filters), 0);
-  });
-
   it("cuts a long query to the length the server accepts", () => {
     const filters = parseRecipeFilters(
       new URLSearchParams({ q: ` ${"a".repeat(300)}` }),

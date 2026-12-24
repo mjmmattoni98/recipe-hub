@@ -50,33 +50,13 @@ Listo: {"title":"Sopa de ajo","description":"Sopa caliente de ajo y pan.","cuisi
   });
 });
 
+// The limits themselves are tested against PostgreSQL in rate-limit.db-test.ts
 describe("aiRateLimitMessage", () => {
   const none = { user: 0, minute: 0, day: 0 };
 
   it("allows a request while every window has room", () => {
     assert.equal(aiRateLimitMessage(none), null);
     assert.equal(aiRateLimitMessage({ user: 11, minute: 17, day: 39 }), null);
-  });
-
-  it("limits one person to 12 requests an hour", () => {
-    assert.match(
-      aiRateLimitMessage({ ...none, user: 12 }) ?? "",
-      /límite de peticiones de IA/,
-    );
-  });
-
-  it("limits the whole app to 18 requests a minute", () => {
-    assert.match(
-      aiRateLimitMessage({ ...none, minute: 18 }) ?? "",
-      /demasiadas peticiones/,
-    );
-  });
-
-  it("limits the whole app to 40 requests a day", () => {
-    assert.match(
-      aiRateLimitMessage({ ...none, day: 40 }) ?? "",
-      /límite diario/,
-    );
   });
 
   it("reports the app-wide limits before the personal one", () => {
