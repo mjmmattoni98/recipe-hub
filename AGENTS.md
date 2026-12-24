@@ -18,6 +18,7 @@ pnpm installs packages, and Node.js builds and serves the app. Bun formats, lint
 | Lint / fix            | `pnpm lint` / `pnpm lint:fix`                                   |
 | Unit tests            | `pnpm test:unit`                                                |
 | Database tests        | `pnpm test:db` (skipped unless `DATABASE_URL` is in your shell) |
+| All tests, own DB     | `pnpm test:local` (throwaway Postgres in Docker, no setup)      |
 | Typecheck             | `pnpm typecheck` (`tsc`)                                        |
 | Run a TypeScript file | `pnpm exec bun path/to/script.ts`                               |
 
