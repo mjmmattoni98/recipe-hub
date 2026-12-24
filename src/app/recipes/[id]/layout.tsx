@@ -7,9 +7,10 @@ type RecipeLayoutProps = {
   params: Promise<{ id: string }>;
 };
 
-// The existence check lives here rather than in the page because the page
-// sits inside loading.tsx: once that skeleton starts streaming, the response
-// is committed to a 200. Checking above the boundary gives a real 404.
+// The existence check stays above the page so a missing recipe is always a real
+// 404, even if part of the page starts streaming. Don't add a loading.tsx here:
+// React keeps a fallback on screen for about 300 ms, so a recipe that is ready
+// in 15 ms would take 315 ms to appear.
 export default async function RecipeLayout({
   children,
   params,
