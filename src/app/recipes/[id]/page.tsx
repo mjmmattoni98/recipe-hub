@@ -8,6 +8,7 @@ import { RecipeIngredients } from "@/components/recipes/RecipeIngredients";
 import { RecipePageActions } from "@/components/recipes/RecipePageActions";
 import { RecipeSteps } from "@/components/recipes/RecipeSteps";
 import { DIFFICULTY_LABELS } from "@/lib/recipe-types";
+import { jsonForScript } from "@/lib/json-for-script";
 import { absoluteUrl } from "@/lib/seo";
 import { getServerSession } from "@/server/auth/session";
 import { api, HydrateClient } from "@/trpc/server";
@@ -114,7 +115,7 @@ export default async function RecipePage({
       <main id="main-content">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(recipeJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonForScript(recipeJsonLd) }}
         />
 
         <div className="page flex min-h-9 items-center justify-between gap-4 pt-6 md:pt-8">
