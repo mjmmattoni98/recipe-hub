@@ -907,7 +907,6 @@ console.error('User creation error:', error); // Log full error
 - `@sql-injection-testing` - Testing for SQL injection
 - `@xss-html-injection` - Testing for XSS vulnerabilities
 - `@broken-authentication` - Authentication vulnerabilities
-- `@backend-dev-guidelines` - Backend development standards
 - `@systematic-debugging` - Debug security issues
 
 ## Additional Resources
