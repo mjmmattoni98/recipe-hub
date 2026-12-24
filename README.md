@@ -11,6 +11,7 @@ Recipe Hub is a modern recipe management application built with the [T3 Stack](h
 - **ORM:** [Prisma](https://www.prisma.io)
 - **API:** [tRPC](https://trpc.io)
 - **Package Manager:** [pnpm](https://pnpm.io)
+- **Formatter, Linter, and Test Runner:** [Bun](https://bun.com) (installed by pnpm)
 
 ## ✨ Features
 
@@ -78,7 +79,7 @@ Recipe Hub is a modern recipe management application built with the [T3 Stack](h
 Recipe Hub is invite-only — public sign-up is disabled. Create accounts with the admin script:
 
 ```bash
-pnpm tsx scripts/create-user.ts "Full Name" "email@example.com" "password"
+pnpm exec bun scripts/create-user.ts "Full Name" "email@example.com" "password"
 ```
 
 ### Running the Application
@@ -96,10 +97,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser to see the a
 - `pnpm dev` - Start the development server.
 - `pnpm build` - Build the application for production.
 - `pnpm start` - Start the production server.
-- `pnpm lint` - Run Oxlint to check for code quality issues.
+- `pnpm lint` - Run `bun lint` to check for code quality issues. `pnpm lint:fix` applies the safe fixes.
 - `pnpm typecheck` - Run TypeScript type checking.
-- `pnpm test` - Run the unit tests, and the database tests too when `DATABASE_URL` is set.
-- `pnpm fmt` / `pnpm fmt:check` - Format the code with Oxfmt / check that it is formatted.
+- `pnpm test` - Run the unit tests, and the database tests too when `DATABASE_URL` is set in the shell. The one in `.env` is ignored on purpose.
+- `pnpm fmt` / `pnpm fmt:check` - Format the code with `bun fmt` / check that it is formatted.
 - `pnpm db:seed` - Fill an empty database with sample recipes. Their photos must already be in Vercel Blob. Add `--reset` to delete the existing recipes first.
 - `pnpm db:studio` - Open Prisma Studio to view/edit database records.
 

@@ -3,7 +3,7 @@
  * `public/favicon.ico`. The PNGs it writes are committed; run it again only if
  * the artwork or the palette changes:
  *
- *   pnpm exec tsx scripts/generate-brand-images.tsx
+ *   pnpm exec bun scripts/generate-brand-images.tsx
  *
  * The wordmark is set in Instrument Serif (SIL OFL, see `scripts/fonts/`).
  */

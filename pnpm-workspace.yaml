@@ -1,6 +1,6 @@
 allowBuilds:
   "@prisma/engines": true
-  esbuild: true
+  bun: false
   prisma: true
   sharp: true
 minimumReleaseAge: 1440

@@ -157,7 +157,7 @@ export const auth = betterAuth({
     }),
   },
   // Public sign-up stays closed. Accounts are created by an app admin, or by
-  // `pnpm tsx scripts/create-user.ts`, which sends `x-admin-secret`.
+  // `pnpm exec bun scripts/create-user.ts`, which sends `x-admin-secret`.
   databaseHooks: {
     user: {
       create: {

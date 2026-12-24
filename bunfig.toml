@@ -1,0 +1,14 @@
+# Bun only runs this repo's formatter, linter, tests and scripts. The app itself
+# is built and served on Node.js.
+
+# Bun loads `.env` by itself. Without this, `bun test` would find DATABASE_URL
+# there and run the database tests against the development database. Scripts that
+# need `.env` import "dotenv/config".
+env = false
+
+# Rules and options live in .oxlintrc.json and .oxfmtrc.json. Keep these two
+# sections even though they are empty: Bun uses the nearest bunfig.toml that has
+# them, so without them one in a parent directory would change the results.
+[lint]
+
+[fmt]

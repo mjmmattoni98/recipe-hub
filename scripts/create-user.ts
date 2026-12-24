@@ -7,7 +7,7 @@ const [name, email, password] = process.argv.slice(2);
 async function main() {
   if (!name || !email || !password) {
     console.error(
-      "Usage: pnpm tsx scripts/create-user.ts <name> <email> <password>",
+      "Usage: pnpm exec bun scripts/create-user.ts <name> <email> <password>",
     );
     process.exit(1);
   }
