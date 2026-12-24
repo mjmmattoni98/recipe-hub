@@ -259,9 +259,13 @@ export function RecipeForm({
   const imageGenerationPrompt =
     "Genera una imagen de fotografía gastronómica fotorrealista para una receta con este título: [Título] y descripción: [Descripción]. Vista desde arriba, alta calidad.";
 
-  const copyImagePrompt = () => {
-    navigator.clipboard.writeText(imageGenerationPrompt);
-    toast.success("Prompt de imagen copiado");
+  const copyImagePrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(imageGenerationPrompt);
+      toast.success("Prompt de imagen copiado");
+    } catch {
+      toast.error("No se pudo copiar el prompt de imagen");
+    }
   };
 
   return (
