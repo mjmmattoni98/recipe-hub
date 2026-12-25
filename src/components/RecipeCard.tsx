@@ -1,3 +1,4 @@
+import { LinkPending } from "@/components/layout/LinkPending";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { useToggleCooked } from "@/components/recipes/use-toggle-cooked";
 import type { RecipeCardItem } from "@/lib/recipe-types";
@@ -95,6 +96,7 @@ export function RecipeCard({
             className="decoration-primary/50 decoration-1 underline-offset-[5px] group-hover:underline after:absolute after:inset-0 focus-visible:outline-none"
           >
             {recipe.title}
+            <LinkPending className="inset-x-0 top-0" />
           </Link>
         </h3>
 

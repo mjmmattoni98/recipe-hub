@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountMenu } from "@/components/layout/AccountMenu";
+import { LinkPending } from "@/components/layout/LinkPending";
 import {
   isNavItemActive,
   NEW_RECIPE_NAV,
@@ -38,6 +39,7 @@ export function SiteHeader({ user }: Readonly<{ user: ShellUser | null }>) {
                       className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative rounded-md px-3 py-2 text-sm font-medium transition-colors aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-[13px] aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-current md:aria-[current=page]:after:-bottom-[17px]"
                     >
                       {item.label}
+                      <LinkPending className="inset-x-3 bottom-0.5" />
                     </Link>
                   </li>
                 );

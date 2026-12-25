@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkPending } from "@/components/layout/LinkPending";
 import {
   FAMILY_NAV,
   isNavItemActive,
@@ -39,7 +40,7 @@ export function MobileTabBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-muted-foreground aria-[current=page]:text-foreground flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                  "text-muted-foreground aria-[current=page]:text-foreground relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
                 )}
               >
                 <span
@@ -55,6 +56,7 @@ export function MobileTabBar() {
                   <item.icon className="size-[18px]" aria-hidden="true" />
                 </span>
                 {item.label}
+                <LinkPending className="inset-x-6 top-0" />
               </Link>
             </li>
           );
