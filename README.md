@@ -100,6 +100,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser to see the a
 - `pnpm lint` - Run `bun lint` to check for code quality issues. `pnpm lint:fix` applies the safe fixes.
 - `pnpm typecheck` - Run TypeScript type checking.
 - `pnpm test` - Run the unit tests, and the database tests too when `DATABASE_URL` is set in the shell. The one in `.env` is ignored on purpose.
+- `pnpm test:local` - Run every test against a throwaway PostgreSQL in Docker. Needs no database or environment variables.
 - `pnpm fmt` / `pnpm fmt:check` - Format the code with `bun fmt` / check that it is formatted.
 - `pnpm db:seed` - Fill an empty database with sample recipes. Their photos must already be in Vercel Blob. Add `--reset` to delete the existing recipes first.
 - `pnpm db:studio` - Open Prisma Studio to view/edit database records.
