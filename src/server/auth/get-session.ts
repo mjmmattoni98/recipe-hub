@@ -4,6 +4,9 @@ import { auth } from "@/lib/auth";
 
 export type GetSessionOptions = {
   disableCookieCache?: boolean;
+  // For callers that can't set cookies. Renewing there would only move the
+  // expiry in the database, and the browser's cookie would still run out.
+  disableRefresh?: boolean;
 };
 
 export function getSessionFromHeaders(
@@ -12,8 +15,6 @@ export function getSessionFromHeaders(
 ) {
   return auth.api.getSession({
     headers: requestHeaders,
-    ...(options?.disableCookieCache
-      ? { query: { disableCookieCache: true } }
-      : {}),
+    query: options,
   });
 }
