@@ -5,6 +5,7 @@ import {
   recipeListInput,
   searchParamsFromRecord,
 } from "@/lib/recipe-filters";
+import { jsonForScript } from "@/lib/json-for-script";
 import { absoluteUrl, defaultSocialImage, websiteJsonLd } from "@/lib/seo";
 import { getServerSession } from "@/server/auth/session";
 import { api, HydrateClient } from "@/trpc/server";
@@ -58,7 +59,7 @@ export default async function HomePage({
     <HydrateClient>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
+        dangerouslySetInnerHTML={{ __html: jsonForScript(websiteJsonLd()) }}
       />
       <AppShell>
         <HomePageClient
