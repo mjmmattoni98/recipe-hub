@@ -74,6 +74,14 @@ Recipe Hub is a modern recipe management application built with the [T3 Stack](h
 
    `pnpm db:migrate` (`prisma migrate deploy`) applies every migration in `prisma/migrations/` in order, so a fresh database ends up with the full schema. Avoid `pnpm db:push` outside of quick local experiments — it writes schema changes straight to the database without a migration file, so the history in `prisma/migrations/` (and every other environment relying on it) silently falls out of sync.
 
+2. **Change the schema later:** edit `prisma/schema.prisma`, then create a migration:
+
+   ```bash
+   pnpm exec prisma migrate dev --name describe_the_change
+   ```
+
+   This also applies the migration to the database in `DATABASE_URL`, and can offer to reset it. Only run it with `DATABASE_URL` pointing at a local database, never at a hosted one.
+
 ### Creating Users
 
 Recipe Hub is invite-only — public sign-up is disabled. Create accounts with the admin script:
@@ -102,6 +110,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser to see the a
 - `pnpm test` - Run the unit tests, and the database tests too when `DATABASE_URL` is set in the shell. The one in `.env` is ignored on purpose.
 - `pnpm test:local` - Run every test against a throwaway PostgreSQL in Docker. Needs no database or environment variables.
 - `pnpm fmt` / `pnpm fmt:check` - Format the code with `bun fmt` / check that it is formatted.
+- `pnpm db:migrate` - Apply the existing migrations to the database.
+- `pnpm db:generate` - Regenerate the Prisma Client from the schema. It doesn't touch the database, and `pnpm install` and `pnpm build` already do it.
 - `pnpm db:seed` - Fill an empty database with sample recipes. Their photos must already be in Vercel Blob. Add `--reset` to delete the existing recipes first.
 - `pnpm db:studio` - Open Prisma Studio to view/edit database records.
 
