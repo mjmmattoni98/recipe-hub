@@ -25,11 +25,11 @@ import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
 import {
   addDays,
+  addWeeks,
   format,
   isSameDay,
   isWithinInterval,
   startOfWeek,
-  subDays,
 } from "date-fns";
 import { es } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
@@ -246,13 +246,10 @@ export function MenuPageClient() {
     onError: (e) => toast.error(e.message),
   });
 
-  const goToWeek = (weekStart: Date) => {
-    setCurrentWeekStart(weekStart);
-    // Keep the selected weekday when paging, so "Wednesday" stays Wednesday
-    const offset = Math.round(
-      (selectedDate.getTime() - currentWeekStart.getTime()) / 86_400_000,
-    );
-    setSelectedDate(addDays(weekStart, Math.min(Math.max(offset, 0), 6)));
+  // Both dates move together, so "Wednesday" stays Wednesday
+  const moveWeeks = (weeks: number) => {
+    setCurrentWeekStart(addWeeks(currentWeekStart, weeks));
+    setSelectedDate(addWeeks(selectedDate, weeks));
   };
 
   const today = new Date();
@@ -298,7 +295,7 @@ export function MenuPageClient() {
             size="icon"
             className="rounded-full"
             aria-label="Semana anterior"
-            onClick={() => goToWeek(subDays(currentWeekStart, 7))}
+            onClick={() => moveWeeks(-1)}
           >
             <ChevronLeft aria-hidden="true" />
           </Button>
@@ -307,7 +304,7 @@ export function MenuPageClient() {
             size="icon"
             className="rounded-full"
             aria-label="Semana siguiente"
-            onClick={() => goToWeek(addDays(currentWeekStart, 7))}
+            onClick={() => moveWeeks(1)}
           >
             <ChevronRight aria-hidden="true" />
           </Button>
