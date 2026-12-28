@@ -6,6 +6,7 @@ import {
   isNavItemActive,
   MENU_NAV,
   NEW_RECIPE_NAV,
+  PANTRY_NAV,
   RECIPES_NAV,
   type NavItem,
 } from "@/components/layout/nav-items";
@@ -17,6 +18,7 @@ const TABS: NavItem[] = [
   RECIPES_NAV,
   MENU_NAV,
   { ...NEW_RECIPE_NAV, label: "Nueva" },
+  PANTRY_NAV,
   FAMILY_NAV,
 ];
 
@@ -29,7 +31,7 @@ export function MobileTabBar() {
       aria-label="Secciones"
       className="bg-background/90 supports-backdrop-filter:bg-background/75 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
     >
-      <ul className="grid h-16 grid-cols-4">
+      <ul className="grid h-16 grid-cols-5">
         {TABS.map((item) => {
           const active = isNavItemActive(item, pathname);
           const isCreate = item.href === NEW_RECIPE_NAV.href;

@@ -147,6 +147,38 @@ model Family {
   createdAt DateTime       @default(now())
   members   FamilyMember[]
   schedules MenuSchedule[]
+  pantry    PantryItem[]
+}
+
+enum PantryLocation {
+  PANTRY
+  FRIDGE
+  FREEZER
+}
+
+enum PantryUnit {
+  UNIT
+  PACKAGE
+  G
+  KG
+  ML
+  L
+}
+
+// What a family has at home. The same product can appear more than once, e.g.
+// two batches with different expiry dates. A quantity of 0 means it ran out.
+model PantryItem {
+  id        String         @id @default(uuid())
+  familyId  String
+  name      String
+  quantity  Decimal        @db.Decimal(8, 2)
+  unit      PantryUnit
+  location  PantryLocation
+  expiresAt DateTime?      @db.Date
+  createdAt DateTime       @default(now())
+  family    Family         @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
 }
 
 model FamilyMember {

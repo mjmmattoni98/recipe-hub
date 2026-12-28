@@ -2,6 +2,7 @@ import { aiRouter } from "@/server/api/routers/ai";
 import { commentRouter } from "@/server/api/routers/comment";
 import { familyRouter } from "@/server/api/routers/family";
 import { menuRouter } from "@/server/api/routers/menu";
+import { pantryRouter } from "@/server/api/routers/pantry";
 import { recipeRouter } from "@/server/api/routers/recipe";
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 
@@ -15,6 +16,7 @@ export const appRouter = createTRPCRouter({
   family: familyRouter,
   comment: commentRouter,
   menu: menuRouter,
+  pantry: pantryRouter,
   ai: aiRouter,
 });
 

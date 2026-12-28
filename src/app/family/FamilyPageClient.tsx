@@ -249,11 +249,13 @@ function FamilyCard({
     }).allowed;
   const canLeave = canRemoveUser(currentUserId);
 
-  // The menu page reads the family options list and each family's schedule.
+  // The menu and pantry pages read the family options list and each family's
+  // own data.
   const refresh = () => {
     void utils.family.getMyFamilies.invalidate();
     void utils.family.getMyFamilyOptions.invalidate();
     void utils.menu.invalidate();
+    void utils.pantry.invalidate();
   };
 
   const renameFamily = api.family.renameFamily.useMutation({
@@ -426,7 +428,7 @@ function FamilyCard({
         open={action?.type === "delete"}
         onOpenChange={(open) => !open && close()}
         title="Eliminar familia"
-        description={`Se eliminará «${family.name}» con todos sus miembros y el menú que tenéis planificado. Esta acción no se puede deshacer.`}
+        description={`Se eliminará «${family.name}» con todos sus miembros, el menú que tenéis planificado y la despensa. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar familia"
         pendingLabel="Eliminando…"
         pending={deleteFamily.isPending}
@@ -437,7 +439,7 @@ function FamilyCard({
         open={action?.type === "leave"}
         onOpenChange={(open) => !open && close()}
         title="Salir de la familia"
-        description={`Dejarás de ver el menú de «${family.name}». Para volver, un administrador tendrá que añadirte de nuevo.`}
+        description={`Dejarás de ver el menú y la despensa de «${family.name}». Para volver, un administrador tendrá que añadirte de nuevo.`}
         confirmLabel="Salir"
         pendingLabel="Saliendo…"
         pending={removeMember.isPending}
@@ -452,7 +454,7 @@ function FamilyCard({
         title="Quitar de la familia"
         description={
           removing
-            ? `${memberName(removing)} dejará de ver el menú de «${family.name}». Podrás volver a añadir a esta persona más tarde.`
+            ? `${memberName(removing)} dejará de ver el menú y la despensa de «${family.name}». Podrás volver a añadir a esta persona más tarde.`
             : ""
         }
         confirmLabel="Quitar"

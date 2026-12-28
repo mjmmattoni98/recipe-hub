@@ -172,7 +172,7 @@ export const familyRouter = createTRPCRouter({
       });
     }),
 
-  // Members and the family's scheduled menu go with it (onDelete: Cascade).
+  // Members, the family's scheduled menu and its pantry go with it (onDelete: Cascade).
   deleteFamily: protectedProcedure
     .input(z.object({ familyId: z.string() }))
     .mutation(async ({ ctx, input }) => {

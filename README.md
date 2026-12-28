@@ -21,6 +21,7 @@ Recipe Hub is a modern recipe management application built with the [T3 Stack](h
   - Categorize by cuisine and difficulty (Easy, Medium, Hard).
   - Add tags for better organization.
 - **Progress Tracking:** Mark recipes as "Cooked" to keep track of your culinary adventures.
+- **Household pantry:** Each family shares a pantry with quantities, storage place (pantry, fridge, freezer), and expiry dates. It shows what is about to expire and what ran out. A photo of a receipt can fill it in: a free OpenRouter model lists the food and the user reviews it before saving.
 - **Video Integration:** Link video tutorials directly to recipes from platforms like:
   - YouTube
   - Instagram
@@ -61,7 +62,7 @@ Recipe Hub is a modern recipe management application built with the [T3 Stack](h
    - `DATABASE_URL`
    - `BETTER_AUTH_SECRET`
    - `BETTER_AUTH_URL` (for local development, use `http://localhost:3000`)
-   - `OPENROUTER_API_KEY` (optional; signed-in AI drafting and recipe questions)
+   - `OPENROUTER_API_KEY` (optional; signed-in AI drafting, recipe questions and receipt scanning)
 
 ### Database Setup
 

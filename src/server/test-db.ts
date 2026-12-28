@@ -88,10 +88,12 @@ export function createRecipe(
 
 // Routers bound to the transaction, signed in as `user` (or a guest)
 export async function callersFor(tx: TestDb, user: TestUser | null) {
-  const [{ recipeRouter }, { menuRouter }] = await Promise.all([
-    import("@/server/api/routers/recipe"),
-    import("@/server/api/routers/menu"),
-  ]);
+  const [{ recipeRouter }, { menuRouter }, { pantryRouter }] =
+    await Promise.all([
+      import("@/server/api/routers/recipe"),
+      import("@/server/api/routers/menu"),
+      import("@/server/api/routers/pantry"),
+    ]);
   const session = user ? { user } : null;
   const ctx = {
     db: tx as unknown as typeof Database,
@@ -102,5 +104,6 @@ export async function callersFor(tx: TestDb, user: TestUser | null) {
   return {
     recipe: recipeRouter.createCaller(ctx),
     menu: menuRouter.createCaller(ctx),
+    pantry: pantryRouter.createCaller(ctx),
   };
 }

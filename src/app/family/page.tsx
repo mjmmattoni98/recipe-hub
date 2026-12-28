@@ -26,7 +26,7 @@ export default async function FamilyPage() {
           <PageHeader
             eyebrow="Tu gente"
             title="Familia"
-            description="Las familias comparten el menú semanal. Crea una y añade a quien cocine contigo."
+            description="Las familias comparten el menú semanal y la despensa. Crea una y añade a quien cocine contigo."
           />
           <FamilyPageClient currentUserId={session.user.id} />
         </main>

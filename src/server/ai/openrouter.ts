@@ -2,14 +2,34 @@ import "server-only";
 
 import { env } from "@/env";
 import { TRPCError } from "@trpc/server";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const FREE_MODEL = "openrouter/free";
 const TIMEOUT_MS = 45_000;
 
+// Free models that read images, best first. OpenRouter moves to the next one
+// when a model is busy or down. FREE_MODEL could also pick a slow reasoning
+// model that runs out of time, so it is only the last resort; it also covers
+// the day these models are retired.
+const FREE_VISION_MODELS = [
+  "particle-ai/particle-1:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "google/gemma-4-31b-it:free",
+];
+// They are often full, but refuse within a second or two and free up quickly.
+// Every attempt spends one of the account's daily free requests, so only a few.
+const BUSY_RETRY_DELAYS_MS = [4_000, 8_000];
+const BUSY_STATUSES = new Set([429, 502, 503, 504]);
+
+type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+// With an image, the free router only picks models that can read images
 type ChatMessage = {
   role: "system" | "user";
-  content: string;
+  content: string | ContentPart[];
 };
 
 type CompletionOptions = {
@@ -68,7 +88,10 @@ export const assertOpenRouterConfigured = () => {
   }
 };
 
-const postCompletion = async (body: Record<string, unknown>) => {
+const postCompletion = async (
+  body: Record<string, unknown>,
+  timeoutMs = TIMEOUT_MS,
+) => {
   try {
     return await fetch(OPENROUTER_URL, {
       method: "POST",
@@ -79,7 +102,7 @@ const postCompletion = async (body: Record<string, unknown>) => {
         "X-Title": "Recipe Hub",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     if (isTimeout(error)) {
@@ -119,17 +142,23 @@ const failForStatus = (status: number): never => {
     });
   }
 
+  // Every free model it tried is down or full
+  if (status === 502 || status === 503 || status === 504) {
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message:
+        "Los modelos gratuitos no están disponibles ahora mismo. Inténtalo de nuevo en unos minutos.",
+    });
+  }
+
   throw new TRPCError({
     code: "INTERNAL_SERVER_ERROR",
     message: "OpenRouter no pudo generar una respuesta.",
   });
 };
 
-export const completeWithFreeModel = async (options: CompletionOptions) => {
-  assertOpenRouterConfigured();
-
+const completionBody = (options: CompletionOptions) => {
   const body: Record<string, unknown> = {
-    model: FREE_MODEL,
     messages: options.messages,
     temperature: options.temperature,
     max_tokens: options.maxTokens,
@@ -146,16 +175,10 @@ export const completeWithFreeModel = async (options: CompletionOptions) => {
     };
   }
 
-  let response = await postCompletion(body);
-  if (
-    (response.status === 400 || response.status === 422) &&
-    options.jsonSchema
-  ) {
-    const withoutSchema = { ...body };
-    delete withoutSchema.response_format;
-    response = await postCompletion(withoutSchema);
-  }
+  return body;
+};
 
+const readCompletion = async (response: Response) => {
   if (!response.ok) {
     failForStatus(response.status);
   }
@@ -185,4 +208,52 @@ export const completeWithFreeModel = async (options: CompletionOptions) => {
   }
 
   return content;
+};
+
+export const completeWithFreeModel = async (options: CompletionOptions) => {
+  assertOpenRouterConfigured();
+
+  const body = { model: FREE_MODEL, ...completionBody(options) };
+  let response = await postCompletion(body);
+  if (
+    (response.status === 400 || response.status === 422) &&
+    options.jsonSchema
+  ) {
+    const withoutSchema: Record<string, unknown> = { ...body };
+    delete withoutSchema.response_format;
+    response = await postCompletion(withoutSchema);
+  }
+
+  return readCompletion(response);
+};
+
+/** For messages with an image. All attempts together share one timeout. */
+export const completeWithFreeVisionModel = async (
+  options: CompletionOptions,
+) => {
+  assertOpenRouterConfigured();
+
+  const body = { ...completionBody(options), reasoning: { enabled: false } };
+  const deadline = Date.now() + TIMEOUT_MS;
+  const attempt = (models: Record<string, unknown>) =>
+    postCompletion({ ...models, ...body }, deadline - Date.now());
+
+  let response = await attempt({ models: FREE_VISION_MODELS });
+  for (const delay of BUSY_RETRY_DELAYS_MS) {
+    if (!BUSY_STATUSES.has(response.status)) break;
+    // Not worth waiting if the next answer couldn't arrive in time
+    if (deadline - Date.now() < delay * 2) break;
+    await sleep(delay);
+    response = await attempt({ models: FREE_VISION_MODELS });
+  }
+
+  const modelsUnavailable =
+    BUSY_STATUSES.has(response.status) ||
+    response.status === 400 ||
+    response.status === 404;
+  if (modelsUnavailable && Date.now() < deadline) {
+    response = await attempt({ model: FREE_MODEL });
+  }
+
+  return readCompletion(response);
 };
