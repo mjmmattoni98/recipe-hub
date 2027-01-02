@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
-import { Braces, Copy, ImageUp, X } from "lucide-react";
+import { Braces, Camera, Copy, ImageUp, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -90,6 +90,7 @@ export function RecipeForm({
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(
     defaultValues?.image ?? null,
   );
@@ -598,6 +599,42 @@ export function RecipeForm({
                       field.handleChange(defaultValues?.image ?? "");
                     }}
                   />
+                  {/* Android's photo picker has no camera option, so the camera
+                      needs its own input. Computers ignore `capture`, so the
+                      button only shows on touch devices. */}
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    aria-label="Hacer foto de la receta"
+                    onChange={(e) => {
+                      const photo = e.target.files?.[0];
+                      // So the next photo always counts as a change
+                      e.target.value = "";
+                      if (!photo) return;
+
+                      // The visible input shows the name of the chosen file
+                      if (imageInputRef.current) {
+                        const transfer = new DataTransfer();
+                        transfer.items.add(photo);
+                        imageInputRef.current.files = transfer.files;
+                      }
+                      setImageFile(photo);
+                      field.handleChange(photo.name);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className="hidden w-full pointer-coarse:inline-flex"
+                    onClick={() => cameraInputRef.current?.click()}
+                  >
+                    <Camera aria-hidden="true" />
+                    {imageFile ? "Hacer otra foto" : "Hacer foto"}
+                  </Button>
                   <p className="text-muted-foreground text-xs">
                     Se comprime automáticamente al subirla.
                   </p>

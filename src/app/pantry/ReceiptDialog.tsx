@@ -28,8 +28,8 @@ import {
 import { receiptImageDataUrl } from "@/lib/receipt-image";
 import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
-import { Camera, Loader2 } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { Camera, ImageIcon, Loader2 } from "lucide-react";
+import { useId, useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 
 type Line = {
@@ -184,7 +184,8 @@ type ReceiptFlowProps = {
 
 function ReceiptFlow({ familyId, items, onDone }: Readonly<ReceiptFlowProps>) {
   const utils = api.useUtils();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [image, setImage] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -229,6 +230,16 @@ function ReceiptFlow({ familyId, items, onDone }: Readonly<ReceiptFlowProps>) {
 
   if (!lines) {
     const busy = preparing || readReceipt.isPending;
+    const fileInputProps = {
+      type: "file",
+      accept: "image/jpeg,image/png,image/webp",
+      className: "hidden",
+      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+        void handleFile(event.target.files?.[0]);
+        // So picking the same file again still counts as a change
+        event.target.value = "";
+      },
+    };
 
     return (
       <div className="space-y-4">
@@ -271,18 +282,18 @@ function ReceiptFlow({ familyId, items, onDone }: Readonly<ReceiptFlowProps>) {
           </p>
         ) : null}
 
+        {/* Two inputs: Android's photo picker has no camera option, and
+            `capture` skips the gallery */}
         <input
-          ref={fileRef}
-          type="file"
-          // On phones this offers both the camera and the gallery
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          aria-label="Foto del ticket"
-          onChange={(event) => {
-            void handleFile(event.target.files?.[0]);
-            // So picking the same file again still counts as a change
-            event.target.value = "";
-          }}
+          {...fileInputProps}
+          ref={cameraRef}
+          capture="environment"
+          aria-label="Hacer foto del ticket"
+        />
+        <input
+          {...fileInputProps}
+          ref={galleryRef}
+          aria-label="Elegir foto del ticket"
         />
         <DialogFooter>
           {image && readReceipt.isError ? (
@@ -297,12 +308,24 @@ function ReceiptFlow({ familyId, items, onDone }: Readonly<ReceiptFlowProps>) {
           ) : null}
           <Button
             type="button"
+            variant="outline"
             size="lg"
             disabled={busy}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => galleryRef.current?.click()}
+          >
+            <ImageIcon aria-hidden="true" />
+            {image ? "Elegir otra foto" : "Elegir foto"}
+          </Button>
+          {/* Computers ignore `capture`, so there it would only repeat the other */}
+          <Button
+            type="button"
+            size="lg"
+            className="hidden pointer-coarse:inline-flex"
+            disabled={busy}
+            onClick={() => cameraRef.current?.click()}
           >
             <Camera aria-hidden="true" />
-            {image ? "Elegir otra foto" : "Hacer o elegir foto"}
+            {image ? "Hacer otra foto" : "Hacer foto"}
           </Button>
         </DialogFooter>
       </div>
