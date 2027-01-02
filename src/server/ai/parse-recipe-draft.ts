@@ -74,7 +74,7 @@ const DIETARY_TAGS: Record<string, string> = {
   "sin-gluten": "gluten-free",
 };
 
-const asRecord = (value: unknown): Record<string, unknown> | null => {
+export const asRecord = (value: unknown): Record<string, unknown> | null => {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
@@ -132,7 +132,7 @@ export const extractJsonObject = (text: string): unknown => {
   throw new RecipeDraftParseError();
 };
 
-const asStringList = (value: unknown) => {
+export const asStringList = (value: unknown) => {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -208,11 +208,10 @@ const uniqueTags = (tags: string[]) => {
   return unique.slice(0, 20);
 };
 
-export const parseRecipeDraft = (raw: string): RecipeDraft => {
-  const record = asRecord(extractJsonObject(raw));
-  if (!record) {
-    throw new RecipeDraftParseError();
-  }
+/** Null when the data isn't a complete recipe */
+export const readRecipeDraft = (value: unknown): RecipeDraft | null => {
+  const record = asRecord(value);
+  if (!record) return null;
 
   const clamp = (value: unknown, max: number) =>
     typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -234,9 +233,13 @@ export const parseRecipeDraft = (raw: string): RecipeDraft => {
     tags: uniqueTags(asStringList(record.tags)),
   });
 
-  if (!parsed.success) {
+  return parsed.success ? parsed.data : null;
+};
+
+export const parseRecipeDraft = (raw: string): RecipeDraft => {
+  const draft = readRecipeDraft(extractJsonObject(raw));
+  if (!draft) {
     throw new RecipeDraftParseError();
   }
-
-  return parsed.data;
+  return draft;
 };

@@ -1,4 +1,4 @@
-import { MAX_RECEIPT_IMAGE_CHARS } from "@/lib/pantry";
+import { MAX_RECEIPT_IMAGE_CHARS, type PantryItem } from "@/lib/pantry";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
@@ -7,6 +7,10 @@ import {
   SocialImportError,
 } from "@/server/ai/import-social-recipe";
 import { assertOpenRouterConfigured } from "@/server/ai/openrouter";
+import {
+  PantryRecipesParseError,
+  suggestPantryRecipes,
+} from "@/server/ai/pantry-recipes";
 import { ReceiptParseError } from "@/server/ai/parse-receipt";
 import { RecipeDraftParseError } from "@/server/ai/parse-recipe-draft";
 import {
@@ -36,6 +40,9 @@ const consumeUserAiQuota = async (db: AiRateLimitDb, userId: string) => {
     throw error;
   }
 };
+
+// Enough to cook from, and it keeps the prompt small for the free models
+const MAX_SUGGESTION_ITEMS = 150;
 
 export const aiRouter = createTRPCRouter({
   structureRecipe: protectedProcedure
@@ -123,6 +130,78 @@ export const aiRouter = createTRPCRouter({
         return await readReceipt(input.image);
       } catch (error) {
         if (error instanceof ReceiptParseError) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
+        }
+        throw error;
+      }
+    }),
+
+  // Nothing is stored: a suggestion can be opened in the new recipe form.
+  suggestPantryRecipes: protectedProcedure
+    .input(
+      z.object({
+        familyId: z.string(),
+        // The person's own day: the server's may be yesterday
+        today: z.iso.date(),
+        // Titles already suggested, so that asking again brings new ones
+        avoid: z.array(z.string().max(160)).max(30),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const family = await ctx.db.family.findFirst({
+        where: {
+          id: input.familyId,
+          members: { some: { userId: ctx.session.user.id } },
+        },
+        select: {
+          pantry: {
+            where: {
+              quantity: { gt: 0 },
+              // Never suggest cooking with something past its date
+              OR: [
+                { expiresAt: null },
+                {
+                  expiresAt: { gte: new Date(`${input.today}T00:00:00.000Z`) },
+                },
+              ],
+            },
+            orderBy: [
+              { expiresAt: { sort: "asc", nulls: "last" } },
+              { name: "asc" },
+            ],
+            take: MAX_SUGGESTION_ITEMS,
+          },
+        },
+      });
+      if (!family) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "No perteneces a esta familia.",
+        });
+      }
+      if (family.pantry.length === 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "No hay nada disponible y sin caducar en la despensa para proponer recetas.",
+        });
+      }
+
+      assertOpenRouterConfigured();
+      await consumeUserAiQuota(ctx.db, ctx.session.user.id);
+
+      const items = family.pantry.map(
+        (row): Omit<PantryItem, "id" | "location"> => ({
+          name: row.name,
+          quantity: row.quantity.toNumber(),
+          unit: row.unit,
+          expiresAt: row.expiresAt?.toISOString().slice(0, 10) ?? null,
+        }),
+      );
+      try {
+        return await suggestPantryRecipes(items, input);
+      } catch (error) {
+        if (error instanceof PantryRecipesParseError) {
           throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
         }
         throw error;

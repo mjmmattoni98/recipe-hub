@@ -29,7 +29,9 @@ import { Minus, Plus, ScanLine } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PantryExportMenu } from "./PantryExportMenu";
 import { PantryItemDialog } from "./PantryItemDialog";
+import { PantryRecipesDialog } from "./PantryRecipesDialog";
 import { ReceiptDialog } from "./ReceiptDialog";
 
 function expiryLabel(expiresAt: string, today: string) {
@@ -284,6 +286,11 @@ function FamilyPantry({ familyId }: Readonly<{ familyId: string }>) {
               <Plus aria-hidden="true" />
               Añadir<span className="hidden sm:inline"> producto</span>
             </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <PantryRecipesDialog familyId={familyId} today={today} />
+            <PantryExportMenu items={items} today={today} />
           </div>
 
           <div

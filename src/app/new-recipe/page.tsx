@@ -23,13 +23,19 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function NewRecipePage() {
+export default async function NewRecipePage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}>) {
   await connection();
   await requireServerSession("/new-recipe");
 
+  const { from } = await searchParams;
+
   return (
     <AppShell>
-      <NewRecipeClient />
+      <NewRecipeClient fromPantry={from === "pantry"} />
     </AppShell>
   );
 }
